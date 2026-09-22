@@ -12,8 +12,8 @@
 	<h1 class="text-2xl font-bold mb-4">Edit Match</h1>
 
 	@php
-		$currentOpponent = $match->lemon_goals !== null ? 'Lemons' : 'Les Bleus';
-		$currentOpponentGoals = $match->lemon_goals !== null ? $match->lemon_goals : ($match->bleu_goals ?? 0);
+		$currentOpponent = $match->green_goals !== null ? 'Greens' : ($match->lemon_goals !== null ? 'Lemons' : 'Les Bleus');
+		$currentOpponentGoals = $match->green_goals !== null ? $match->green_goals : ($match->lemon_goals !== null ? $match->lemon_goals : ($match->bleu_goals ?? 0));
 	@endphp
 
 	<div class="mb-6 text-gray-300">
@@ -22,7 +22,7 @@
 		<p><strong>Score:</strong>
 			<span class="text-pink-600">Salmons {{ $match->salmon_goals ?? 0 }}</span>
 			-
-			<span class="text-{{ $currentOpponent === 'Lemons' ? 'yellow' : 'blue' }}-600">
+			<span class="text-{{ $currentOpponent === 'Lemons' ? 'yellow' : ($currentOpponent === 'Greens' ? 'green' : 'blue') }}-600">
 				{{ $currentOpponent }} {{ $currentOpponentGoals }}
 			</span>
 		</p>
@@ -64,6 +64,10 @@
 
 					<option value="Lemons" {{ old('score.opponent', $currentOpponent) == 'Lemons' ? 'selected' : '' }}>
 						Lemons
+					</option>
+
+					<option value="Greens" {{ old('score.opponent', $currentOpponent) == 'Greens' ? 'selected' : '' }}>
+						Greens
 					</option>
 				</select>
 			</div>

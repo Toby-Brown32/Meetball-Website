@@ -50,7 +50,12 @@
                                     <div class="text-xs text-white font-bold uppercase tracking-wider mb-1">Salmons</div>
                                     <div class="text-3xl font-bold text-white">{{ $match->salmon_goals ?? 0 }}</div>
                                 </div>
-                                @if($match->lemon_goals !== null)
+                                @if($match->green_goals !== null)
+                                    <div class="bg-emerald-600/90 rounded-lg p-4 border border-emerald-400/70">
+                                        <div class="text-xs text-emerald-50 font-bold uppercase tracking-wider mb-1">Greens</div>
+                                        <div class="text-3xl font-bold text-emerald-50">{{ $match->green_goals ?? 0 }}</div>
+                                    </div>
+                                @elseif($match->lemon_goals !== null)
                                     <div class="rounded-lg p-4 border" style="background-color:#f5c542; border-color:#f8d96a;">
                                         <div class="text-xs text-[#4a3a12] font-bold uppercase tracking-wider mb-1">Lemons</div>
                                         <div class="text-3xl font-bold text-[#4a3a12]">{{ $match->lemon_goals ?? 0 }}</div>

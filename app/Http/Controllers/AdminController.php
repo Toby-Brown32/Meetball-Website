@@ -265,7 +265,7 @@ class AdminController extends Controller
     {
         $validated = $request->validate([
             'score' => 'required|array',
-            'score.opponent' => 'required|in:Les Bleus,Lemons',
+            'score.opponent' => 'required|in:Les Bleus,Lemons,Greens',
             'score.salmon_goals' => 'required|integer|min:0',
             'score.opponent_goals' => 'required|integer|min:0',
             'player_of_match_id' => 'nullable|integer|exists:players,id',
@@ -286,9 +286,15 @@ class AdminController extends Controller
         if ($validated['score']['opponent'] === 'Lemons') {
             $match->lemon_goals = $validated['score']['opponent_goals'];
             $match->bleu_goals = null;
+            $match->green_goals = null;
+        } elseif ($validated['score']['opponent'] === 'Greens') {
+            $match->green_goals = $validated['score']['opponent_goals'];
+            $match->bleu_goals = null;
+            $match->lemon_goals = null;
         } else {
             $match->bleu_goals = $validated['score']['opponent_goals'];
             $match->lemon_goals = null;
+            $match->green_goals = null;
         }
         $match->player_of_match_id = $playerOfMatchId;
         $match->save();

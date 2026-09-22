@@ -33,7 +33,12 @@
                 <div class="text-slate-400 font-bold text-lg md:text-xl">VS</div>
             </div>
 
-            @if($match->lemon_goals !== null)
+            @if($match->green_goals !== null)
+                <div class="bg-emerald-600/90 rounded-xl p-6 border border-emerald-400/70 text-center">
+                    <div class="text-emerald-50 font-bold text-lg uppercase tracking-wider mb-2">Greens</div>
+                    <div class="text-6xl font-black text-emerald-50">{{ $match->green_goals ?? 0 }}</div>
+                </div>
+            @elseif($match->lemon_goals !== null)
                 <div class="rounded-xl p-6 border text-center" style="background-color:#F5C542; border-color:#F8D96A;">
                     <div class="text-[#4A3A12] font-bold text-lg uppercase tracking-wider mb-2">Lemons</div>
                     <div class="text-6xl font-black text-[#4A3A12]">{{ $match->lemon_goals ?? 0 }}</div>

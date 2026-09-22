@@ -108,6 +108,31 @@ describe('Edit Match', function () {
 });
 
 describe('Update Match', function () {
+    it('updates a match with Greens as the opponent', function () {
+        $admin = Admin::factory()->create();
+        $season = Season::factory()->create();
+        $match = FootballMatch::factory()->create(['season_id' => $season->id]);
+
+        $response = actingAs($admin, 'admin')->put(route('admin.matches.update', $match), [
+            'score' => [
+                'salmon_goals' => 0,
+                'opponent' => 'Greens',
+                'opponent_goals' => 4,
+            ],
+            'players' => [],
+            'selected' => [],
+        ]);
+
+        $response->assertRedirect(route('admin.matches.index'));
+        assertDatabaseHas('matches', [
+            'id' => $match->id,
+            'salmon_goals' => 0,
+            'green_goals' => 4,
+            'bleu_goals' => null,
+            'lemon_goals' => null,
+        ]);
+    });
+
     it('updates match player stats', function () {
         $admin = Admin::factory()->create();
         $season = Season::factory()->create();
