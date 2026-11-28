@@ -112,6 +112,55 @@ class ValidateMatchPlayerStatsTest extends TestCase
         $this->assertFalse($valid);
     }
 
+    public function test_it_passes_for_a_single_player_of_the_match_who_played(): void
+    {
+        $players = [
+            1 => ['played' => true, 'team' => 'Lemons', 'player_of_match' => true],
+            2 => ['played' => true, 'team' => 'Lemons'],
+        ];
+
+        [$errors, $valid] = (new ValidateMatchPlayerStats)($players, [1, 2]);
+
+        $this->assertSame([], $errors);
+        $this->assertTrue($valid);
+    }
+
+    public function test_it_rejects_a_second_player_of_the_match(): void
+    {
+        $players = [
+            1 => ['played' => true, 'team' => 'Lemons', 'player_of_match' => true],
+            2 => ['played' => true, 'team' => 'Lemons', 'player_of_match' => true],
+        ];
+
+        [$errors, $valid] = (new ValidateMatchPlayerStats)($players, [1, 2]);
+
+        $this->assertSame(['players.2.player_of_match' => 'Only one player can be player of the match.'], $errors);
+        $this->assertFalse($valid);
+    }
+
+    public function test_it_rejects_a_player_of_the_match_who_did_not_play(): void
+    {
+        $players = [1 => ['reserve' => true, 'player_of_match' => true]];
+
+        [$errors, $valid] = (new ValidateMatchPlayerStats)($players, [1]);
+
+        $this->assertSame(['players.1.player_of_match' => 'The player of the match must have played.'], $errors);
+        $this->assertFalse($valid);
+    }
+
+    public function test_it_ignores_a_player_of_the_match_tick_on_a_player_who_is_not_selected(): void
+    {
+        $players = [
+            1 => ['played' => true, 'team' => 'Lemons'],
+            2 => ['reserve' => true, 'player_of_match' => true],
+        ];
+
+        [$errors, $valid] = (new ValidateMatchPlayerStats)($players, [1]);
+
+        $this->assertSame([], $errors);
+        $this->assertTrue($valid);
+    }
+
     public function test_it_reports_errors_for_every_invalid_player(): void
     {
         $players = [

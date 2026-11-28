@@ -89,7 +89,7 @@ class StoreMatchPlayerStatsTest extends TestCase
         $this->assertSame(0, $row->assists);
     }
 
-    public function test_it_records_the_player_of_the_match_flag_on_the_appearance_only(): void
+    public function test_it_records_the_player_of_the_match_on_both_the_appearance_and_the_match(): void
     {
         $this->actingAsAdministrator();
         $match = FootballMatch::factory()->create(['player_of_match_id' => null]);
@@ -107,6 +107,84 @@ class StoreMatchPlayerStatsTest extends TestCase
 
         $this->assertTrue(MatchPlayer::where('player_id', $winner->id)->sole()->player_of_match);
         $this->assertFalse(MatchPlayer::where('player_id', $other->id)->sole()->player_of_match);
+        $this->assertSame($winner->id, $match->fresh()->player_of_match_id);
+    }
+
+    public function test_it_moves_the_player_of_the_match_when_a_different_player_is_ticked(): void
+    {
+        $this->actingAsAdministrator();
+        $season = Season::factory()->create();
+        $oldWinner = Player::factory()->create();
+        $newWinner = Player::factory()->create();
+        $notResubmitted = Player::factory()->create();
+        $match = FootballMatch::factory()->for($season)->create(['player_of_match_id' => $notResubmitted->id]);
+        MatchPlayer::factory()->played()->for($match, 'match')->for($season)->for($oldWinner)->create(['team' => 'Salmons', 'player_of_match' => true]);
+        MatchPlayer::factory()->played()->for($match, 'match')->for($season)->for($notResubmitted)->create(['team' => 'Salmons', 'player_of_match' => true]);
+
+        $this->post(route('admin.stats_inputter.store'), [
+            'match_id' => $match->id,
+            'players' => [$newWinner->id => ['team' => 'Les Bleus', 'played' => 1, 'player_of_match' => 1]],
+            'selected' => [$newWinner->id],
+        ]);
+
+        $this->assertSame($newWinner->id, $match->fresh()->player_of_match_id);
+        $this->assertSame([$newWinner->id], MatchPlayer::where('match_id', $match->id)->where('player_of_match', true)->pluck('player_id')->all());
+    }
+
+    public function test_it_keeps_the_matchs_existing_player_of_the_match_when_nobody_is_ticked(): void
+    {
+        $this->actingAsAdministrator();
+        $winner = Player::factory()->create();
+        $other = Player::factory()->create();
+        $match = FootballMatch::factory()->create(['player_of_match_id' => $winner->id]);
+
+        $this->post(route('admin.stats_inputter.store'), [
+            'match_id' => $match->id,
+            'players' => [
+                $winner->id => ['team' => 'Les Bleus', 'played' => 1],
+                $other->id => ['team' => 'Les Bleus', 'played' => 1],
+            ],
+            'selected' => [$winner->id, $other->id],
+        ]);
+
+        $this->assertSame($winner->id, $match->fresh()->player_of_match_id);
+        $this->assertTrue(MatchPlayer::where('player_id', $winner->id)->sole()->player_of_match);
+        $this->assertFalse(MatchPlayer::where('player_id', $other->id)->sole()->player_of_match);
+    }
+
+    public function test_it_rejects_more_than_one_player_of_the_match(): void
+    {
+        $this->actingAsAdministrator();
+        $match = FootballMatch::factory()->create(['player_of_match_id' => null]);
+        $first = Player::factory()->create();
+        $second = Player::factory()->create();
+
+        $this->post(route('admin.stats_inputter.store'), [
+            'match_id' => $match->id,
+            'players' => [
+                $first->id => ['team' => 'Les Bleus', 'played' => 1, 'player_of_match' => 1],
+                $second->id => ['team' => 'Les Bleus', 'played' => 1, 'player_of_match' => 1],
+            ],
+            'selected' => [$first->id, $second->id],
+        ])->assertSessionHasErrors(['players.'.$second->id.'.player_of_match']);
+
+        $this->assertSame(0, MatchPlayer::count());
+        $this->assertNull($match->fresh()->player_of_match_id);
+    }
+
+    public function test_it_rejects_a_player_of_the_match_who_did_not_play(): void
+    {
+        $this->actingAsAdministrator();
+        $match = FootballMatch::factory()->create(['player_of_match_id' => null]);
+        $reserve = Player::factory()->create();
+
+        $this->post(route('admin.stats_inputter.store'), [
+            'match_id' => $match->id,
+            'players' => [$reserve->id => ['team' => 'Les Bleus', 'reserve' => 1, 'player_of_match' => 1]],
+            'selected' => [$reserve->id],
+        ])->assertSessionHasErrors(['players.'.$reserve->id.'.player_of_match']);
+
+        $this->assertSame(0, MatchPlayer::count());
         $this->assertNull($match->fresh()->player_of_match_id);
     }
 

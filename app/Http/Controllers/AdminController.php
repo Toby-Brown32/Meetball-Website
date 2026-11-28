@@ -109,6 +109,10 @@ class AdminController extends Controller
             return redirect()->back()->withErrors(new \Illuminate\Support\MessageBag($inputErrors))->withInput();
         }
 
+        $tickedPlayerOfMatchId = collect($selected)
+            ->first(fn ($playerId) => ! empty($players[$playerId]['player_of_match']));
+        $playerOfMatchId = $tickedPlayerOfMatchId ?? $match->player_of_match_id;
+
         foreach ($selected as $playerId) {
             $data = $players[$playerId] ?? [];
             $played = ! empty($data['played']);
@@ -125,13 +129,22 @@ class AdminController extends Controller
                     'reserve' => $reserve,
                     'goals' => $data['goals'] ?? 0,
                     'assists' => $data['assists'] ?? 0,
-                    'player_of_match' => ! empty($data['player_of_match']),
+                    'player_of_match' => $playerOfMatchId !== null && (int) $playerOfMatchId === (int) $playerId,
                     'season_id' => $match->season_id,
                     'created_at' => now(),
                     'updated_at' => now(),
                 ]
             );
             $this->syncMissedGames($playerId, $wasMissedThisMatch, $reserve && ! $played);
+        }
+
+        if ($tickedPlayerOfMatchId !== null) {
+            $match->player_of_match_id = $tickedPlayerOfMatchId;
+            $match->save();
+            \DB::table('match_player')
+                ->where('match_id', $matchId)
+                ->where('player_id', '!=', $tickedPlayerOfMatchId)
+                ->update(['player_of_match' => false]);
         }
 
         return redirect()->back()->with('success', 'Match player stats saved successfully');
