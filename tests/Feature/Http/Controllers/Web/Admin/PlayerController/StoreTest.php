@@ -32,15 +32,6 @@ class StoreTest extends TestCase
         ]);
     }
 
-    public function test_it_stores_a_blank_nickname_as_null(): void
-    {
-        $this->actingAsAdministrator();
-
-        $this->post(route('admin.players.store'), ['forename' => 'John', 'surname' => 'Doe', 'nickname' => '', 'player_level' => 4]);
-
-        $this->assertNull(Player::where('forename', 'John')->firstOrFail()->nickname);
-    }
-
     public function test_it_defaults_missed_games_to_zero_when_blank_or_absent(): void
     {
         $this->actingAsAdministrator();

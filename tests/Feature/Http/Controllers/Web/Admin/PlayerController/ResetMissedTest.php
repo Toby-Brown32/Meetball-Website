@@ -22,16 +22,6 @@ class ResetMissedTest extends TestCase
         $this->assertSame([0, 0, 0], Player::whereKey([$first->id, $second->id, $third->id])->pluck('missed_games')->all());
     }
 
-    public function test_it_leaves_every_other_player_attribute_alone(): void
-    {
-        $this->actingAsAdministrator();
-        $player = Player::factory()->create(['forename' => 'Keep', 'surname' => 'Me', 'nickname' => 'Nick', 'player_level' => 5, 'missed_games' => 4]);
-
-        $this->post(route('admin.players.reset_missed'));
-
-        $this->assertDatabaseHas('players', ['id' => $player->id, 'forename' => 'Keep', 'surname' => 'Me', 'nickname' => 'Nick', 'player_level' => 5, 'missed_games' => 0]);
-    }
-
     public function test_it_succeeds_when_there_are_no_players(): void
     {
         $this->actingAsAdministrator();

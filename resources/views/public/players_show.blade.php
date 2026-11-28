@@ -20,7 +20,7 @@
         <div class="flex flex-col gap-3 sm:flex-row sm:items-end">
             <div class="flex flex-col gap-1">
                 <label for="season_id" class="font-semibold text-[#EAD63D] text-sm">Season</label>
-                <x-season-select :seasons="$seasons" :selected="$seasonId" id="season_id" name="season_id" />
+                <x-season-select :seasons="$seasons" :selected="$seasonId" />
             </div>
 
             <div class="flex flex-col gap-1">

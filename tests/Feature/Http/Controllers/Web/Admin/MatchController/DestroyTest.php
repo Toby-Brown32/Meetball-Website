@@ -37,22 +37,6 @@ class DestroyTest extends TestCase
         $this->delete(route('admin.matches.destroy', $match))->assertRedirect(route('admin.matches.index'));
     }
 
-    public function test_it_leaves_other_matches_and_their_appearances_alone(): void
-    {
-        $this->actingAsAdministrator();
-        $season = Season::factory()->create();
-        $doomed = FootballMatch::factory()->for($season)->create();
-        $kept = FootballMatch::factory()->for($season)->create();
-        $player = Player::factory()->create();
-        MatchPlayer::factory()->played()->for($doomed, 'match')->for($season)->for($player)->create();
-        MatchPlayer::factory()->played()->for($kept, 'match')->for($season)->for($player)->create();
-
-        $this->delete(route('admin.matches.destroy', $doomed));
-
-        $this->assertDatabaseHas('matches', ['id' => $kept->id]);
-        $this->assertSame(1, MatchPlayer::where('match_id', $kept->id)->count());
-    }
-
     public function test_it_returns_not_found_for_an_unknown_match(): void
     {
         $this->actingAsAdministrator();

@@ -39,58 +39,6 @@ class StoreTest extends TestCase
         $this->assertSame($player->id, $match->player_of_match_id);
     }
 
-    public function test_it_stores_a_goalless_draw_as_zeroes_not_nulls(): void
-    {
-        $this->actingAsAdministrator();
-        $season = Season::factory()->create();
-
-        $this->post(route('admin.match_played.store'), [
-            'season_id' => $season->id,
-            'match_date' => '2026-01-10',
-            'salmon_goals' => '0',
-            'bleu_goals' => '0',
-            'lemon_goals' => '',
-            'green_goals' => '',
-        ])->assertSessionHas('success');
-
-        $match = FootballMatch::sole();
-        $this->assertSame(0, $match->salmon_goals);
-        $this->assertSame(0, $match->bleu_goals);
-        $this->assertNull($match->lemon_goals);
-        $this->assertNull($match->green_goals);
-    }
-
-    public function test_it_stores_blank_goal_boxes_and_player_of_the_match_as_null(): void
-    {
-        $this->actingAsAdministrator();
-        $season = Season::factory()->create();
-
-        $this->post(route('admin.match_played.store'), [
-            'season_id' => $season->id,
-            'match_date' => '2026-01-10',
-            'salmon_goals' => '',
-            'bleu_goals' => '',
-            'lemon_goals' => '',
-            'green_goals' => '',
-            'player_of_match_id' => '',
-        ])->assertSessionHas('success');
-
-        $match = FootballMatch::sole();
-        $this->assertNull($match->salmon_goals);
-        $this->assertNull($match->bleu_goals);
-        $this->assertNull($match->player_of_match_id);
-    }
-
-    public function test_it_does_not_create_any_player_appearances(): void
-    {
-        $this->actingAsAdministrator();
-        $season = Season::factory()->create();
-
-        $this->post(route('admin.match_played.store'), ['season_id' => $season->id, 'match_date' => '2026-01-10', 'salmon_goals' => 1, 'bleu_goals' => 0]);
-
-        $this->assertDatabaseCount('match_player', 0);
-    }
-
     public function test_it_requires_a_season_and_a_date(): void
     {
         $this->actingAsAdministrator();

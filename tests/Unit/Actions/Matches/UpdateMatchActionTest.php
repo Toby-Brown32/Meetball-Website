@@ -72,4 +72,29 @@ class UpdateMatchActionTest extends TestCase
         $this->assertSame([$kept->id], MatchPlayer::where('match_id', $match->id)->pluck('player_id')->all());
         $this->assertSame(1, MatchPlayer::where('match_id', $otherMatch->id)->count());
     }
+
+    public function test_it_stores_the_matchs_season_on_each_appearance(): void
+    {
+        $season = Season::factory()->create();
+        $match = FootballMatch::factory()->for($season)->create();
+        $player = Player::factory()->create();
+
+        UpdateMatchAction::run(match: $match, opponent: 'Lemons', salmonGoals: 1, opponentGoals: 0, playerOfMatchId: null, players: [
+            $player->id => ['team' => 'Salmons', 'played' => 1, 'goals' => 2, 'assists' => 1],
+        ], selected: [$player->id]);
+
+        $saved = MatchPlayer::sole();
+        $this->assertSame([$season->id, 'Salmons', 2, 1], [$saved->season_id, $saved->team, $saved->goals, $saved->assists]);
+    }
+
+    public function test_it_removes_every_appearance_when_nobody_is_selected(): void
+    {
+        $season = Season::factory()->create();
+        $match = FootballMatch::factory()->for($season)->create();
+        MatchPlayer::factory()->played()->for($match, 'match')->for($season)->for(Player::factory()->create())->create(['team' => 'Salmons']);
+
+        UpdateMatchAction::run(match: $match, opponent: 'Lemons', salmonGoals: 1, opponentGoals: 0, playerOfMatchId: null, players: [], selected: []);
+
+        $this->assertSame(0, MatchPlayer::where('match_id', $match->id)->count());
+    }
 }

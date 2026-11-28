@@ -40,5 +40,6 @@ class CreateMatchActionTest extends TestCase
         CreateMatchAction::run(seasonId: $season->id, matchDate: '2026-01-10', salmonGoals: 2, bleuGoals: 1, lemonGoals: null, greenGoals: null, playerOfMatchId: null);
 
         $this->assertNull(FootballMatch::sole()->player_of_match_id);
+        $this->assertDatabaseCount('match_player', 0);
     }
 }

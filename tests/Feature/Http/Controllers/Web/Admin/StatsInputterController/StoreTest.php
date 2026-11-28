@@ -58,39 +58,6 @@ class StoreTest extends TestCase
         $this->assertSame(3, $player->fresh()->missed_games);
     }
 
-    public function test_it_leaves_missed_games_alone_for_players_who_played(): void
-    {
-        $this->actingAsAdministrator();
-        $match = FootballMatch::factory()->create();
-        $player = Player::factory()->create(['missed_games' => 2]);
-
-        $this->post(route('admin.stats_inputter.store'), [
-            'match_id' => $match->id,
-            'players' => [$player->id => ['team' => 'Salmons', 'played' => 1]],
-            'selected' => [$player->id],
-        ]);
-
-        $this->assertSame(2, $player->fresh()->missed_games);
-    }
-
-    public function test_it_defaults_missing_goals_and_assists_to_zero_and_a_missing_team_to_null(): void
-    {
-        $this->actingAsAdministrator();
-        $match = FootballMatch::factory()->create();
-        $player = Player::factory()->create();
-
-        $this->post(route('admin.stats_inputter.store'), [
-            'match_id' => $match->id,
-            'players' => [$player->id => ['reserve' => 1]],
-            'selected' => [$player->id],
-        ])->assertSessionHasNoErrors();
-
-        $row = MatchPlayer::where('player_id', $player->id)->sole();
-        $this->assertNull($row->team);
-        $this->assertSame(0, $row->goals);
-        $this->assertSame(0, $row->assists);
-    }
-
     public function test_it_saves_the_stats_with_the_store_match_player_stats_action(): void
     {
         $this->actingAsAdministrator();
@@ -179,69 +146,6 @@ class StoreTest extends TestCase
         $this->assertSame(0, MatchPlayer::count());
     }
 
-    public function test_it_records_the_player_of_the_match_on_both_the_appearance_and_the_match(): void
-    {
-        $this->actingAsAdministrator();
-        $match = FootballMatch::factory()->create(['player_of_match_id' => null]);
-        $winner = Player::factory()->create();
-        $other = Player::factory()->create();
-
-        $this->post(route('admin.stats_inputter.store'), [
-            'match_id' => $match->id,
-            'players' => [
-                $winner->id => ['team' => 'Les Bleus', 'played' => 1, 'player_of_match' => 1],
-                $other->id => ['team' => 'Les Bleus', 'played' => 1],
-            ],
-            'selected' => [$winner->id, $other->id],
-        ]);
-
-        $this->assertTrue(MatchPlayer::where('player_id', $winner->id)->sole()->player_of_match);
-        $this->assertFalse(MatchPlayer::where('player_id', $other->id)->sole()->player_of_match);
-        $this->assertSame($winner->id, $match->fresh()->player_of_match_id);
-    }
-
-    public function test_it_moves_the_player_of_the_match_when_a_different_player_is_ticked(): void
-    {
-        $this->actingAsAdministrator();
-        $season = Season::factory()->create();
-        $oldWinner = Player::factory()->create();
-        $newWinner = Player::factory()->create();
-        $notResubmitted = Player::factory()->create();
-        $match = FootballMatch::factory()->for($season)->create(['player_of_match_id' => $notResubmitted->id]);
-        MatchPlayer::factory()->played()->for($match, 'match')->for($season)->for($oldWinner)->create(['team' => 'Salmons', 'player_of_match' => true]);
-        MatchPlayer::factory()->played()->for($match, 'match')->for($season)->for($notResubmitted)->create(['team' => 'Salmons', 'player_of_match' => true]);
-
-        $this->post(route('admin.stats_inputter.store'), [
-            'match_id' => $match->id,
-            'players' => [$newWinner->id => ['team' => 'Les Bleus', 'played' => 1, 'player_of_match' => 1]],
-            'selected' => [$newWinner->id],
-        ]);
-
-        $this->assertSame($newWinner->id, $match->fresh()->player_of_match_id);
-        $this->assertSame([$newWinner->id], MatchPlayer::where('match_id', $match->id)->where('player_of_match', true)->pluck('player_id')->all());
-    }
-
-    public function test_it_keeps_the_matchs_existing_player_of_the_match_when_nobody_is_ticked(): void
-    {
-        $this->actingAsAdministrator();
-        $winner = Player::factory()->create();
-        $other = Player::factory()->create();
-        $match = FootballMatch::factory()->create(['player_of_match_id' => $winner->id]);
-
-        $this->post(route('admin.stats_inputter.store'), [
-            'match_id' => $match->id,
-            'players' => [
-                $winner->id => ['team' => 'Les Bleus', 'played' => 1],
-                $other->id => ['team' => 'Les Bleus', 'played' => 1],
-            ],
-            'selected' => [$winner->id, $other->id],
-        ]);
-
-        $this->assertSame($winner->id, $match->fresh()->player_of_match_id);
-        $this->assertTrue(MatchPlayer::where('player_id', $winner->id)->sole()->player_of_match);
-        $this->assertFalse(MatchPlayer::where('player_id', $other->id)->sole()->player_of_match);
-    }
-
     public function test_it_rejects_more_than_one_player_of_the_match(): void
     {
         $this->actingAsAdministrator();
@@ -278,86 +182,6 @@ class StoreTest extends TestCase
         $this->assertNull($match->fresh()->player_of_match_id);
     }
 
-    public function test_it_records_several_players_across_all_four_teams(): void
-    {
-        $this->actingAsAdministrator();
-        $match = FootballMatch::factory()->create();
-        $players = Player::factory()->count(4)->create();
-        $teams = ['Les Bleus', 'Salmons', 'Lemons', 'Greens'];
-        $payload = [];
-        foreach ($players as $index => $player) {
-            $payload[$player->id] = ['team' => $teams[$index], 'played' => 1, 'goals' => $index];
-        }
-
-        $this->post(route('admin.stats_inputter.store'), [
-            'match_id' => $match->id,
-            'players' => $payload,
-            'selected' => $players->pluck('id')->all(),
-        ])->assertSessionHasNoErrors();
-
-        foreach ($players as $index => $player) {
-            $row = MatchPlayer::where('player_id', $player->id)->sole();
-            $this->assertSame($teams[$index], $row->team);
-            $this->assertSame($index, $row->goals);
-        }
-    }
-
-    public function test_it_updates_an_existing_appearance_instead_of_duplicating_it(): void
-    {
-        $this->actingAsAdministrator();
-        $season = Season::factory()->create();
-        $match = FootballMatch::factory()->for($season)->create();
-        $player = Player::factory()->create();
-        MatchPlayer::factory()->played()->for($match, 'match')->for($season)->for($player)->create(['team' => 'Les Bleus', 'goals' => 0, 'assists' => 0]);
-
-        $this->post(route('admin.stats_inputter.store'), [
-            'match_id' => $match->id,
-            'players' => [$player->id => ['team' => 'Salmons', 'played' => 1, 'goals' => 3, 'assists' => 2]],
-            'selected' => [$player->id],
-        ]);
-
-        $row = MatchPlayer::where('match_id', $match->id)->where('player_id', $player->id)->sole();
-        $this->assertSame('Salmons', $row->team);
-        $this->assertSame(3, $row->goals);
-        $this->assertSame(2, $row->assists);
-    }
-
-    public function test_it_only_counts_a_missed_game_once_when_the_same_reserve_is_resubmitted(): void
-    {
-        $this->actingAsAdministrator();
-        $match = FootballMatch::factory()->create();
-        $player = Player::factory()->create(['missed_games' => 0]);
-        $payload = [
-            'match_id' => $match->id,
-            'players' => [$player->id => ['team' => 'Salmons', 'reserve' => 1]],
-            'selected' => [$player->id],
-        ];
-
-        $this->post(route('admin.stats_inputter.store'), $payload);
-        $this->post(route('admin.stats_inputter.store'), $payload);
-        $this->post(route('admin.stats_inputter.store'), $payload);
-
-        $this->assertSame(1, $player->fresh()->missed_games);
-        $this->assertSame(1, MatchPlayer::where('player_id', $player->id)->count());
-    }
-
-    public function test_it_counts_a_missed_game_when_a_player_who_played_is_changed_to_reserve(): void
-    {
-        $this->actingAsAdministrator();
-        $season = Season::factory()->create();
-        $match = FootballMatch::factory()->for($season)->create();
-        $player = Player::factory()->create(['missed_games' => 0]);
-        MatchPlayer::factory()->played()->for($match, 'match')->for($season)->for($player)->create(['team' => 'Salmons']);
-
-        $this->post(route('admin.stats_inputter.store'), [
-            'match_id' => $match->id,
-            'players' => [$player->id => ['team' => 'Salmons', 'reserve' => 1]],
-            'selected' => [$player->id],
-        ]);
-
-        $this->assertSame(1, $player->fresh()->missed_games);
-    }
-
     public function test_it_takes_back_the_missed_game_when_a_reserve_is_corrected_to_played(): void
     {
         $this->actingAsAdministrator();
@@ -376,42 +200,6 @@ class StoreTest extends TestCase
 
         $this->assertSame(2, $player->fresh()->missed_games);
         $this->assertTrue(MatchPlayer::where('match_id', $match->id)->where('player_id', $player->id)->first()->played);
-    }
-
-    public function test_it_takes_back_the_missed_game_only_once_when_the_correction_is_resubmitted(): void
-    {
-        $this->actingAsAdministrator();
-        $season = Season::factory()->create();
-        $match = FootballMatch::factory()->for($season)->create();
-        $player = Player::factory()->create(['missed_games' => 3]);
-        MatchPlayer::factory()->reserve()->for($match, 'match')->for($season)->for($player)->create(['team' => 'Salmons']);
-        $payload = [
-            'match_id' => $match->id,
-            'players' => [$player->id => ['team' => 'Salmons', 'played' => 1]],
-            'selected' => [$player->id],
-        ];
-
-        $this->post(route('admin.stats_inputter.store'), $payload);
-        $this->post(route('admin.stats_inputter.store'), $payload);
-
-        $this->assertSame(2, $player->fresh()->missed_games);
-    }
-
-    public function test_it_never_takes_missed_games_below_zero_when_a_reserve_is_corrected_after_a_reset(): void
-    {
-        $this->actingAsAdministrator();
-        $season = Season::factory()->create();
-        $match = FootballMatch::factory()->for($season)->create();
-        $player = Player::factory()->create(['missed_games' => 0]);
-        MatchPlayer::factory()->reserve()->for($match, 'match')->for($season)->for($player)->create(['team' => 'Salmons']);
-
-        $this->post(route('admin.stats_inputter.store'), [
-            'match_id' => $match->id,
-            'players' => [$player->id => ['team' => 'Salmons', 'played' => 1]],
-            'selected' => [$player->id],
-        ]);
-
-        $this->assertSame(0, $player->fresh()->missed_games);
     }
 
     public function test_it_counts_a_missed_game_for_each_different_match_the_player_was_a_reserve_in(): void

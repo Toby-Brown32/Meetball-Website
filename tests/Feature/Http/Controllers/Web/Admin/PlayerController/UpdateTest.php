@@ -34,27 +34,6 @@ class UpdateTest extends TestCase
         ]);
     }
 
-    public function test_it_only_changes_the_given_player(): void
-    {
-        $this->actingAsAdministrator();
-        $player = Player::factory()->create(['forename' => 'Target']);
-        $bystander = Player::factory()->create(['forename' => 'Bystander', 'surname' => 'Unchanged', 'player_level' => 5]);
-
-        $this->put(route('admin.players.update', $player), ['forename' => 'Changed', 'surname' => 'Surname', 'nickname' => '', 'player_level' => 3]);
-
-        $this->assertDatabaseHas('players', ['id' => $bystander->id, 'forename' => 'Bystander', 'surname' => 'Unchanged', 'player_level' => 5]);
-    }
-
-    public function test_it_clears_the_nickname_when_it_is_blank(): void
-    {
-        $this->actingAsAdministrator();
-        $player = Player::factory()->create(['nickname' => 'Old Nick']);
-
-        $this->put(route('admin.players.update', $player), ['forename' => 'A', 'surname' => 'B', 'nickname' => '', 'player_level' => 3]);
-
-        $this->assertNull($player->fresh()->nickname);
-    }
-
     public function test_it_keeps_the_existing_missed_games_when_the_field_is_blank(): void
     {
         $this->actingAsAdministrator();

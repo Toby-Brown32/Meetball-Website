@@ -10,7 +10,7 @@
     [x-cloak] { display: none !important; }
 </style>
 
-<div x-data="{ open: false, selected: '', label: '' }" x-init="selected = @json($selectedRaw); label = @json($selectedName)" class="relative inline-block">
+<div x-data="{ open: false, selected: @js($selectedRaw), label: @js($selectedName) }" class="relative inline-block">
     <input type="hidden" name="{{ $name }}" x-bind:value="selected">
 
     <button type="button"
@@ -18,7 +18,7 @@
             aria-haspopup="listbox"
             :aria-expanded="open.toString()"
             class="{{ $width }} text-left {{ $buttonClass }} focus:outline-none focus:ring-1 focus:ring-blue-500">
-        <span class="truncate text-sm font-medium" x-text="label || @json($selectedName ?? $placeholder)">{{ $selectedName ?? $placeholder }}</span>
+        <span class="truncate text-sm font-medium" x-text="label">{{ $selectedName }}</span>
         <svg class="w-4 h-4 text-gray-300" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
         </svg>
@@ -36,7 +36,7 @@
         class="absolute left-0 mt-2 min-w-full bg-gray-900 text-white rounded-lg shadow-lg z-50 ring-1 ring-black/20 {{ $showAll ? '' : 'overflow-auto ' }}{{ $showAll ? '' : ($showScrollbar ? 'dropdown-scrollbar ' : 'no-scrollbar ') }}{{ $showAll ? '' : 'max-h-60' }}">
         @foreach($items as $it)
             <li data-value="{{ $it['value'] }}" data-action="{{ $it['action'] ?? '' }}"
-                @click="selected = '{{ $it['value'] }}'; label = $event.target.textContent.trim(); open = false; @if($autosubmit) $nextTick(() => { const f = $event.target.closest('form'); if (f) { const hidden = f.querySelector('input[name=\'{{ $name }}\']'); if (hidden) hidden.value = '{{ $it['value'] }}'; const action = $event.target.getAttribute('data-action'); if (action) f.action = action; f.submit(); } }) @endif"
+                @click="selected = @js((string) $it['value']); label = $event.target.textContent.trim(); open = false; @if($autosubmit) $nextTick(() => { const f = $event.target.closest('form'); if (f) { const hidden = f.querySelector('input[name=\'{{ $name }}\']'); if (hidden) hidden.value = selected; const action = $event.target.getAttribute('data-action'); if (action) f.action = action; f.submit(); } }) @endif"
                 class="px-4 py-2 hover:bg-gray-800 cursor-pointer"
                 role="option">{{ $it['label'] }}</li>
         @endforeach

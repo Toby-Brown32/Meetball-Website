@@ -12,12 +12,7 @@
                 </h3>
                 <form method="GET" action="{{ route('matches.index') }}" class="flex flex-wrap gap-2 items-center">
                     <label for="season_id" class="font-semibold mr-1 text-gray-300">Season:</label>
-                    <select name="season_id" id="season_id" onchange="this.form.submit()" class="bg-gray-800 text-white border border-gray-700 rounded-lg px-3 py-2 focus:ring-[#EAD63D] focus:border-[#EAD63D] transition-all">
-                        <option value="all" {{ ($selectedSeason ?? 'all') == 'all' ? 'selected' : '' }}>All Seasons</option>
-                        @foreach($seasons ?? [] as $season)
-                            <option value="{{ $season->id }}" {{ ($selectedSeason ?? 'all') == $season->id ? 'selected' : '' }}>{{ $season->name }}</option>
-                        @endforeach
-                    </select>
+                    <x-season-select :seasons="$seasons" :selected="$selectedSeason" />
                 </form>
             </div>
         </div>
