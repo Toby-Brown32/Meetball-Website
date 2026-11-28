@@ -2,11 +2,11 @@
 
 namespace App\Http\Controllers;
 
-use Illuminate\Http\Request;
 use App\Models\Player;
 use App\Models\Season;
-use App\Actions\Player\GetPlayerStats;
-use App\Actions\Player\GetRadarMaxStats;
+use App\Services\Player\PlayerStatsService;
+use App\Support\SeasonFilter;
+use Illuminate\Http\Request;
 
 class PlayerController extends Controller
 {
@@ -18,27 +18,27 @@ class PlayerController extends Controller
     public function index()
     {
         $players = Player::orderBy('forename')->orderBy('surname')->get();
+
         return view('public.players_index', compact('players'));
     }
 
     /**
      * Show the player's statistics page.
      *
-     * @param \Illuminate\Http\Request $request
-     * @param int $id
+     * @param  int  $id
      * @return \Illuminate\View\View
      */
-    public function show(Request $request, $id)
+    public function show(Request $request, PlayerStatsService $playerStats, $id)
     {
         $player = Player::findOrFail($id);
         $seasonId = $request->input('season_id', 'all');
         $seasons = Season::orderByDesc('start_date')->get();
         $allPlayers = Player::orderBy('forename')->orderBy('surname')->get();
-        $getStats = new GetPlayerStats();
-        $stats = $getStats($player, $seasonId);
+        $seasonFilter = SeasonFilter::fromInput($seasonId);
+        $stats = $playerStats->forPlayer($player, $seasonFilter);
         $statList = [
             ['label' => 'Matches Played', 'value' => $stats['matches_played']],
-            ['label' => 'Played %', 'value' => $stats['played_pct'] . '%'],
+            ['label' => 'Played %', 'value' => $stats['played_pct'].'%'],
             ['label' => 'Player Goals', 'value' => $stats['player_goals']],
             ['label' => 'Player Assists', 'value' => $stats['player_assists']],
             ['label' => 'Wins', 'value' => $stats['wins']],
@@ -49,8 +49,8 @@ class PlayerController extends Controller
             ['label' => 'Team Goals For', 'value' => $stats['team_goals_for']],
             ['label' => 'Team Goals Against', 'value' => $stats['team_goals_against']],
             ['label' => 'Goal Difference', 'value' => $stats['team_goal_difference']],
-            ['label' => 'Goals/Game %', 'value' => $stats['goals_to_game_pct'] . '%'],
-            ['label' => 'Assists/Game %', 'value' => $stats['assists_to_game_pct'] . '%'],
+            ['label' => 'Goals/Game %', 'value' => $stats['goals_to_game_pct'].'%'],
+            ['label' => 'Assists/Game %', 'value' => $stats['assists_to_game_pct'].'%'],
             ['label' => 'Clean Sheets', 'value' => $stats['clean_sheets']],
             ['label' => 'Player Hattricks', 'value' => $stats['hattricks']],
             ['label' => 'Player Braces', 'value' => $stats['braces']],
@@ -59,9 +59,9 @@ class PlayerController extends Controller
         ];
 
         // Only use 6 relevant stats for radar chart, normalized to percentage of max for each stat
-        $radarLabels = ['Goals', 'Assists', 'Points/Match','PotM', 'Appearances'];
+        $radarLabels = ['Goals', 'Assists', 'Points/Match', 'PotM', 'Appearances'];
         $radarKeys = ['player_goals', 'player_assists', 'points_per_game', 'player_of_match', 'matches_played'];
-        $maxStats = (new GetRadarMaxStats())($seasonId);
+        $maxStats = $playerStats->radarMaxStats($seasonFilter);
         $radarStats = [];
         foreach ($radarLabels as $i => $label) {
             $key = $radarKeys[$i];
@@ -74,7 +74,7 @@ class PlayerController extends Controller
             $radarStats[] = [
                 'label' => $label,
                 'value' => $normalized, // normalized for chart
-                'raw' => $value // raw stat for tooltip
+                'raw' => $value, // raw stat for tooltip
             ];
         }
 
@@ -84,7 +84,7 @@ class PlayerController extends Controller
         if ($comparePlayerId) {
             $comparePlayer = Player::find($comparePlayerId);
             if ($comparePlayer) {
-                $compareStats = $getStats($comparePlayer, $seasonId);
+                $compareStats = $playerStats->forPlayer($comparePlayer, $seasonFilter);
                 $compareStatList = [];
                 foreach ($radarLabels as $i => $label) {
                     $key = $radarKeys[$i];
@@ -97,11 +97,12 @@ class PlayerController extends Controller
                     $compareStatList[] = [
                         'label' => $label,
                         'value' => $normalized,
-                        'raw' => $value
+                        'raw' => $value,
                     ];
                 }
             }
         }
+
         return view('public.players_show', compact(
             'player',
             'stats',
