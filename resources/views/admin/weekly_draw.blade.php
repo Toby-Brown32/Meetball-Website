@@ -27,10 +27,12 @@
 				@endforeach
 			</div>
 		</div>
-		<button type="submit" class="rounded bg-blue-600 px-4 py-2 text-white" @if($teams) x-on:click="if (! confirm('This replaces the saved teams. Continue?')) $event.preventDefault()" @endif>Draw Teams</button>
-		@if($teams)
-			<button type="submit" name="redraw" value="1" class="ml-2 rounded bg-yellow-600 px-4 py-2 text-white" x-on:click="if (! confirm('This replaces the saved teams. Continue?')) $event.preventDefault()">Redraw Teams</button>
-		@endif
+		<div class="flex flex-wrap gap-3">
+			<x-button :x-on:click="$teams ? 'if (! confirm(\'This replaces the saved teams. Continue?\')) $event.preventDefault()' : ''">Draw Teams</x-button>
+			@if($teams)
+				<x-button variant="secondary" name="redraw" value="1" x-on:click="if (! confirm('This replaces the saved teams. Continue?')) $event.preventDefault()">Redraw Teams</x-button>
+			@endif
+		</div>
 	</form>
 </details>
 
@@ -51,7 +53,7 @@
 		<div class="rounded-xl border border-gray-700 bg-gray-900/60 p-4">
 			<div class="mb-3 flex items-center justify-between gap-3">
 				<h3 class="text-xl font-semibold">Copy/Paste Output</h3>
-				<button type="button" x-on:click="copy()" x-text="copied ? 'Copied' : 'Copy'" class="rounded bg-yellow-500 px-4 py-2 text-black hover:bg-yellow-600">Copy</button>
+				<x-button variant="secondary" type="button" x-on:click="copy()" x-text="copied ? 'Copied' : 'Copy'">Copy</x-button>
 			</div>
 			<pre id="weekly-draw-output" class="whitespace-pre-wrap text-sm leading-6 text-gray-100" x-text="output">{{ $weeklyDrawOutput }}</pre>
 		</div>
@@ -62,19 +64,15 @@
 		<h3 class="mb-1 text-xl font-semibold">After the game</h3>
 		<p class="mb-3 text-sm text-white/70">Saves the lineup above as the match, then opens it so you can enter the score, goals and assists. Anyone left in "Out of the lineup" is not recorded.</p>
 		<div class="flex flex-wrap items-end gap-3">
-			<div>
-				<label for="finalise_season_id" class="mb-1 block text-sm font-medium">Season</label>
-				<select name="season_id" id="finalise_season_id" class="rounded-md border border-gray-700 bg-gray-800 px-3 py-2 text-white" required>
+			<div class="w-48">
+				<x-form-select name="season_id" label="Season" required>
 					@foreach($seasons as $season)
 						<option value="{{ $season->id }}" {{ (int) old('season_id', $finaliseSeasonId) === $season->id ? 'selected' : '' }}>{{ $season->name }}</option>
 					@endforeach
-				</select>
+				</x-form-select>
 			</div>
-			<button type="submit" class="rounded bg-green-600 px-4 py-2 font-semibold text-white hover:bg-green-700">Game played: save lineup and enter stats</button>
+			<x-button>Game played: save lineup and enter stats</x-button>
 		</div>
-		@error('season_id')
-			<p class="mt-2 text-sm text-red-400">{{ $message }}</p>
-		@enderror
 	</form>
 @endif
 @endsection
