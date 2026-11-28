@@ -1,12 +1,12 @@
 <?php
 
-use Illuminate\Support\Facades\Route;
-use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\Admin\AdminPlayerController;
 use App\Http\Controllers\AdminController;
+use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\LeaderboardController;
 use App\Http\Controllers\LeagueTableController;
 use App\Http\Controllers\PlayerController;
-use App\Http\Controllers\Admin\AdminPlayerController;
+use Illuminate\Support\Facades\Route;
 
 // Redirect root URL to leaderboard
 Route::get('/', [DashboardController::class, 'index'])->name('dashboard');
@@ -17,7 +17,6 @@ Route::get('/leaderboard/{stat}', [LeaderboardController::class, 'stat'])->name(
 Route::get('/league-table', [LeagueTableController::class, 'index'])->name('league.table');
 Route::get('/players', [PlayerController::class, 'index'])->name('players.index');
 Route::get('/players/{id}', [PlayerController::class, 'show'])->name('players.show');
-
 
 // Admin routes (admin role only)
 Route::middleware(['auth:admin', 'admin.only'])->group(function () {
@@ -54,16 +53,9 @@ Route::middleware(['auth:admin', 'admin.only'])->group(function () {
     Route::post('/match_played', [AdminController::class, 'storeMatch'])->name('admin.match_played.store');
 });
 
-
-
-// Public login routes (now at /public/login) -- disabled for now, but code is kept for future use
-// Route::get('/public/login', [\App\Http\Controllers\Auth\PublicSessionController::class, 'create'])->name('public.login');
-// Route::post('/public/login', [\App\Http\Controllers\Auth\PublicSessionController::class, 'store'])->name('public.login.store');
-// Route::post('/public/logout', [\App\Http\Controllers\Auth\PublicSessionController::class, 'destroy'])->name('public.logout');
-
 // Admin login routes
 Route::get('/admin/login', [\App\Http\Controllers\Auth\AuthenticatedSessionController::class, 'create'])->name('admin.login');
 Route::post('/admin/login', [\App\Http\Controllers\Auth\AuthenticatedSessionController::class, 'store'])->name('admin.login.store');
 Route::post('/admin/logout', [\App\Http\Controllers\Auth\AuthenticatedSessionController::class, 'destroy'])->name('admin.logout');
 
-require __DIR__ . '/auth.php';
+require __DIR__.'/auth.php';
