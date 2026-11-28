@@ -122,7 +122,7 @@ class StatTest extends TestCase
     {
         $this->get(route('leaderboard.stat', 'goals'))
             ->assertOk()
-            ->assertViewHas('season', null)
+            ->assertViewHas('season', fn ($value) => $value === null)
             ->assertViewHas('players', fn ($rows) => $rows->count() === 0);
     }
 

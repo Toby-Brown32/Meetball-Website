@@ -2,19 +2,19 @@
 
 namespace App\Http\Controllers;
 
-use Illuminate\Http\Request;
-use Carbon\Carbon;
-use App\Models\Player;
-use App\Models\Season;
-use App\Models\FootballMatch;
-use App\Http\Requests\Admin\StoreMatchPlayerStatsRequest;
-use App\Http\Requests\Admin\StorePlayerRequest;
-use App\Http\Requests\Admin\CreateSeasonRequest;
-use App\Http\Requests\Admin\StoreMatchRequest;
-use App\Actions\Stats\ValidateMatchPlayerStats;
-use App\Actions\Draw\GetGuaranteedPlayers;
 use App\Actions\Draw\DrawTeams;
 use App\Actions\Draw\FormatWeeklyDrawOutput;
+use App\Actions\Draw\GetGuaranteedPlayers;
+use App\Actions\Stats\ValidateMatchPlayerStats;
+use App\Http\Requests\Admin\CreateSeasonRequest;
+use App\Http\Requests\Admin\StoreMatchPlayerStatsRequest;
+use App\Http\Requests\Admin\StoreMatchRequest;
+use App\Http\Requests\Admin\StorePlayerRequest;
+use App\Models\FootballMatch;
+use App\Models\Player;
+use App\Models\Season;
+use Carbon\Carbon;
+use Illuminate\Http\Request;
 
 /**
  * Controller for admin functionalities.
@@ -23,7 +23,7 @@ class AdminController extends Controller
 {
     /**
      * Show the weekly draw page and handle team drawing.
-     * @param \Illuminate\Http\Request $request
+     *
      * @return \Illuminate\View\View
      */
     public function weeklyDraw(Request $request)
@@ -45,23 +45,23 @@ class AdminController extends Controller
             $selectedPlayers = $selectedPlayers->slice($offset)->concat($selectedPlayers->slice(0, $offset))->values();
             $teams = $this->drawBalancedTeams($selectedPlayers);
 
-            $formatWeeklyDrawOutput = new FormatWeeklyDrawOutput();
+            $formatWeeklyDrawOutput = new FormatWeeklyDrawOutput;
             $weeklyDrawOutput = $formatWeeklyDrawOutput($teams, $nextGameDate);
         }
+
         return view('admin.weekly_draw', compact('players', 'teams', 'selected', 'nextGameDate', 'weeklyDrawOutput'));
     }
 
     /**
      * Draw balanced teams from selected players.
      *
-     * @param \Illuminate\Support\Collection $players
+     * @param  \Illuminate\Support\Collection  $players
      * @return array
      */
-
     private function drawBalancedTeams($players)
     {
-        $getGuaranteed = new GetGuaranteedPlayers();
-        $drawTeams = new DrawTeams();
+        $getGuaranteed = new GetGuaranteedPlayers;
+        $drawTeams = new DrawTeams;
 
         $result = $getGuaranteed($players);
         $drawn = $result['drawn'];
@@ -71,6 +71,7 @@ class AdminController extends Controller
         $teams = $drawTeams($drawn);
         $teams['reserves'] = $reserves;
         $teams['guaranteed'] = $guaranteed;
+
         return $teams;
     }
 
@@ -81,15 +82,15 @@ class AdminController extends Controller
      */
     public function statsInputter()
     {
-           $matches = FootballMatch::with('season')->orderBy('match_date', 'desc')->get();
-           $players = Player::orderBy('forename')->orderBy('surname')->get();
-           return view('admin.stats_inputter', compact('matches', 'players'));
+        $matches = FootballMatch::with('season')->orderBy('match_date', 'desc')->get();
+        $players = Player::orderBy('forename')->orderBy('surname')->get();
+
+        return view('admin.stats_inputter', compact('matches', 'players'));
     }
 
     /**
      * Store match player stats.
      *
-     * @param \App\Http\Requests\Admin\StoreMatchPlayerStatsRequest $request
      * @return \Illuminate\Http\RedirectResponse
      */
     public function storeMatchPlayerStats(StoreMatchPlayerStatsRequest $request)
@@ -102,34 +103,40 @@ class AdminController extends Controller
 
         $match = FootballMatch::find($matchId);
 
-        $validateStats = new ValidateMatchPlayerStats();
+        $validateStats = new ValidateMatchPlayerStats;
         [$inputErrors, $valid] = $validateStats($players, $selected);
-        if (!$valid) {
+        if (! $valid) {
             return redirect()->back()->withErrors(new \Illuminate\Support\MessageBag($inputErrors))->withInput();
         }
 
         foreach ($selected as $playerId) {
-                $data = $players[$playerId] ?? [];
-                $played = !empty($data['played']);
-                $reserve = !empty($data['reserve']);
-                \DB::table('match_player')->updateOrInsert(
-                    [
-                        'match_id' => $matchId,
-                        'player_id' => $playerId,
-                    ],
-                    [
-                        'team' => $data['team'] ?? null,
-                        'played' => $played,
-                        'reserve' => $reserve,
-                        'goals' => $data['goals'] ?? 0,
-                        'assists' => $data['assists'] ?? 0,
-                        'player_of_match' => !empty($data['player_of_match']),
-                        'season_id' => $match->season_id,
-                        'created_at' => now(),
-                        'updated_at' => now(),
-                    ]
-                );
-            if ($reserve && !$played) {
+            $data = $players[$playerId] ?? [];
+            $played = ! empty($data['played']);
+            $reserve = ! empty($data['reserve']);
+            $alreadyMissedThisMatch = \DB::table('match_player')
+                ->where('match_id', $matchId)
+                ->where('player_id', $playerId)
+                ->where('reserve', 1)
+                ->where('played', 0)
+                ->exists();
+            \DB::table('match_player')->updateOrInsert(
+                [
+                    'match_id' => $matchId,
+                    'player_id' => $playerId,
+                ],
+                [
+                    'team' => $data['team'] ?? null,
+                    'played' => $played,
+                    'reserve' => $reserve,
+                    'goals' => $data['goals'] ?? 0,
+                    'assists' => $data['assists'] ?? 0,
+                    'player_of_match' => ! empty($data['player_of_match']),
+                    'season_id' => $match->season_id,
+                    'created_at' => now(),
+                    'updated_at' => now(),
+                ]
+            );
+            if ($reserve && ! $played && ! $alreadyMissedThisMatch) {
                 \App\Models\Player::where('id', $playerId)->increment('missed_games');
             }
         }
@@ -150,7 +157,6 @@ class AdminController extends Controller
     /**
      * Store a new player.
      *
-     * @param \App\Http\Requests\Admin\StorePlayerRequest $request
      * @return \Illuminate\Http\RedirectResponse
      */
     public function storePlayer(StorePlayerRequest $request)
@@ -177,7 +183,6 @@ class AdminController extends Controller
     /**
      * Create a new season.
      *
-     * @param \App\Http\Requests\Admin\CreateSeasonRequest $request
      * @return \Illuminate\Http\RedirectResponse
      */
     public function createSeason(CreateSeasonRequest $request)
@@ -198,13 +203,13 @@ class AdminController extends Controller
     {
         $seasons = Season::all();
         $players = Player::all();
+
         return view('admin.match_played', compact('seasons', 'players'));
     }
 
     /**
      * Store a new match.
      *
-     * @param \App\Http\Requests\Admin\StoreMatchRequest $request
      * @return \Illuminate\Http\RedirectResponse
      */
     public function storeMatch(StoreMatchRequest $request)
@@ -219,7 +224,6 @@ class AdminController extends Controller
     /**
      * Show all matches with season filtering.
      *
-     * @param \Illuminate\Http\Request $request
      * @return \Illuminate\View\View
      */
     public function matchesIndex(Request $request)
@@ -238,7 +242,6 @@ class AdminController extends Controller
     /**
      * Show and edit a specific match with all player stats.
      *
-     * @param \App\Models\FootballMatch $match
      * @return \Illuminate\View\View
      */
     public function editMatch(FootballMatch $match)
@@ -257,8 +260,6 @@ class AdminController extends Controller
     /**
      * Update match player stats for a specific match.
      *
-     * @param \Illuminate\Http\Request $request
-     * @param \App\Models\FootballMatch $match
      * @return \Illuminate\Http\RedirectResponse
      */
     public function updateMatch(Request $request, FootballMatch $match)
@@ -278,7 +279,7 @@ class AdminController extends Controller
         $selected = $validated['selected'] ?? [];
         $playerOfMatchId = $validated['player_of_match_id'] ?? null;
 
-        if ($playerOfMatchId && !in_array($playerOfMatchId, $selected)) {
+        if ($playerOfMatchId && ! in_array($playerOfMatchId, $selected)) {
             $playerOfMatchId = null;
         }
 
@@ -301,8 +302,14 @@ class AdminController extends Controller
 
         foreach ($selected as $playerId) {
             $data = $players[$playerId] ?? [];
-            $played = !empty($data['played']);
-            $reserve = !empty($data['reserve']);
+            $played = ! empty($data['played']);
+            $reserve = ! empty($data['reserve']);
+            $alreadyMissedThisMatch = \DB::table('match_player')
+                ->where('match_id', $match->id)
+                ->where('player_id', $playerId)
+                ->where('reserve', 1)
+                ->where('played', 0)
+                ->exists();
 
             \DB::table('match_player')->updateOrInsert(
                 [
@@ -322,7 +329,7 @@ class AdminController extends Controller
                 ]
             );
 
-            if ($reserve && !$played) {
+            if ($reserve && ! $played && ! $alreadyMissedThisMatch) {
                 \App\Models\Player::where('id', $playerId)->increment('missed_games');
             }
         }
@@ -339,7 +346,6 @@ class AdminController extends Controller
     /**
      * Delete a match and its player stats.
      *
-     * @param \App\Models\FootballMatch $match
      * @return \Illuminate\Http\RedirectResponse
      */
     public function destroyMatch(FootballMatch $match)
@@ -350,4 +356,3 @@ class AdminController extends Controller
         return redirect()->route('admin.matches.index')->with('success', 'Match deleted successfully');
     }
 }
-

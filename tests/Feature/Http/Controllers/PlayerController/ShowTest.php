@@ -19,8 +19,8 @@ class ShowTest extends TestCase
             ->assertViewIs('public.players_show')
             ->assertViewHas('player', fn ($shown) => $shown->is($player))
             ->assertViewHas('seasonId', 'all')
-            ->assertViewHas('comparePlayer', null)
-            ->assertViewHas('compareStatList', null)
+            ->assertViewHas('comparePlayer', fn ($value) => $value === null)
+            ->assertViewHas('compareStatList', fn ($value) => $value === null)
             ->assertSeeText('Ada Lovelace')
             ->assertSeeText('AL');
     }
@@ -142,8 +142,8 @@ class ShowTest extends TestCase
 
         $this->get(route('players.show', [$player->id, 'comparePlayer' => 999999]))
             ->assertOk()
-            ->assertViewHas('comparePlayer', null)
-            ->assertViewHas('compareStatList', null);
+            ->assertViewHas('comparePlayer', fn ($value) => $value === null)
+            ->assertViewHas('compareStatList', fn ($value) => $value === null);
     }
 
     public function test_it_ignores_an_empty_comparison_player(): void
@@ -152,6 +152,6 @@ class ShowTest extends TestCase
 
         $this->get(route('players.show', [$player->id, 'comparePlayer' => '']))
             ->assertOk()
-            ->assertViewHas('comparePlayer', null);
+            ->assertViewHas('comparePlayer', fn ($value) => $value === null);
     }
 }

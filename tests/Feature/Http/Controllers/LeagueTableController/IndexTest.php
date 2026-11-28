@@ -114,7 +114,7 @@ class IndexTest extends TestCase
     {
         $this->get(route('league.table'))
             ->assertOk()
-            ->assertViewHas('season', null)
+            ->assertViewHas('season', fn ($value) => $value === null)
             ->assertViewHas('table', fn ($table) => $table === []);
         $this->get(route('league.table', ['type' => 'players']))
             ->assertOk()

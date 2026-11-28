@@ -9,13 +9,6 @@ use Tests\TestCase;
 
 class DrawTeamsTest extends TestCase
 {
-    protected function setUp(): void
-    {
-        parent::setUp();
-
-        mt_srand(1234);
-    }
-
     public function test_it_splits_an_even_number_of_players_into_equal_teams(): void
     {
         $players = Player::factory()->count(8)->create(['player_level' => 5]);

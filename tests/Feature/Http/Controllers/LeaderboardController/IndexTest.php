@@ -111,7 +111,7 @@ class IndexTest extends TestCase
     {
         $this->get(route('leaderboard.index'))
             ->assertOk()
-            ->assertViewHas('season', null)
+            ->assertViewHas('season', fn ($value) => $value === null)
             ->assertViewHas('stats', fn ($stats) => collect($stats)->every(fn ($rows) => $rows->count() === 0));
     }
 

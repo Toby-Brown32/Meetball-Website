@@ -11,13 +11,6 @@ use Tests\TestCase;
 
 class GetGuaranteedPlayersTest extends TestCase
 {
-    protected function setUp(): void
-    {
-        parent::setUp();
-
-        mt_srand(1234);
-    }
-
     public function test_it_guarantees_andy_brown_when_he_is_selected(): void
     {
         $andy = Player::factory()->create(['id' => 34, 'forename' => 'Andy', 'surname' => 'Brown', 'missed_games' => 0]);
