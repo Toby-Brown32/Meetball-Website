@@ -18,6 +18,11 @@
 /public/storage
 /storage/*.key
 /storage/pail
+/storage/framework/phpstan
+/CLAUDE.md
+/.claude
+/.mcp.json
+/boost.json
 /vendor
 Homestead.json
 Homestead.yaml
