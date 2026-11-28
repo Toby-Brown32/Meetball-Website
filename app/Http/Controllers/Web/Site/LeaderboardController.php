@@ -24,7 +24,6 @@ class LeaderboardController extends BaseWebController
             ->merge($seasons->map(fn ($s) => ['value' => (string) $s->id, 'label' => $s->name]))
             ->values();
         $selectedSeason = $request->seasonId() ?? $season;
-        // Top 5 for each stat
         $seasonId = SeasonFilter::fromInput($season);
         $stats = [
             'goals' => $leaderboard->forStat('goals', $seasonId, 5),

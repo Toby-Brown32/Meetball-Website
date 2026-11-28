@@ -57,7 +57,6 @@ class PlayerController extends BaseWebController
             ['label' => 'Matches Missed', 'value' => $stats['matches_missed']],
         ];
 
-        // Only use 6 relevant stats for radar chart, normalized to percentage of max for each stat
         $half = (int) ceil(count($statList) / 2);
         $firstHalf = array_slice($statList, 0, $half);
         $secondHalf = array_slice($statList, $half);
