@@ -1,204 +1,162 @@
 <?php
 
+namespace Tests\Unit\Actions\Leaderboard;
+
 use App\Actions\Leaderboard\GetGoalsLeaderboard;
+use App\Models\FootballMatch;
+use App\Models\MatchPlayer;
 use App\Models\Player;
 use App\Models\Season;
-use App\Models\FootballMatch;
-use Illuminate\Support\Facades\DB;
+use Tests\TestCase;
 
-describe('GetGoalsLeaderboard', function () {
-    beforeEach(function () {
-        DB::table('match_player')->truncate();
-        DB::table('matches')->truncate();
-        DB::table('seasons')->truncate();
-        Player::truncate();
-    });
-
-    it('can be instantiated', function () {
-        $action = new GetGoalsLeaderboard();
-        expect($action)->toBeInstanceOf(GetGoalsLeaderboard::class);
-    });
-
-    it('returns players ordered by goals', function () {
+class GetGoalsLeaderboardTest extends TestCase
+{
+    public function test_it_orders_players_by_goals_then_surname_then_forename(): void
+    {
         $season = Season::factory()->create();
-        $player1 = Player::factory()->create(['forename' => 'Alice', 'surname' => 'Smith']);
-        $player2 = Player::factory()->create(['forename' => 'Bob', 'surname' => 'Jones']);
-        $player3 = Player::factory()->create(['forename' => 'Charlie', 'surname' => 'Brown']);
+        $match = FootballMatch::factory()->for($season)->create();
+        $zoe = Player::factory()->create(['forename' => 'Zoe', 'surname' => 'Smith']);
+        $alice = Player::factory()->create(['forename' => 'Alice', 'surname' => 'Smith']);
+        $carl = Player::factory()->create(['forename' => 'Carl', 'surname' => 'Brown']);
+        $bob = Player::factory()->create(['forename' => 'Bob', 'surname' => 'Jones']);
+        MatchPlayer::factory()->played()->for($match, 'match')->for($season)->for($zoe)->create(['goals' => 2]);
+        MatchPlayer::factory()->played()->for($match, 'match')->for($season)->for($alice)->create(['goals' => 2]);
+        MatchPlayer::factory()->played()->for($match, 'match')->for($season)->for($carl)->create(['goals' => 2]);
+        MatchPlayer::factory()->played()->for($match, 'match')->for($season)->for($bob)->create(['goals' => 5]);
 
-        $match1 = FootballMatch::factory()->create(['season_id' => $season->id]);
-        $match2 = FootballMatch::factory()->create(['season_id' => $season->id]);
+        $result = (new GetGoalsLeaderboard)($season->id);
 
-        DB::table('match_player')->insert([
-            [
-                'match_id' => $match1->id,
-                'player_id' => $player1->id,
-                'team' => 'Les Bleus',
-                'played' => true,
-                'reserve' => false,
-                'goals' => 2,
-                'assists' => 1,
-                'season_id' => $season->id,
-                'created_at' => now(),
-                'updated_at' => now(),
-            ],
-            [
-                'match_id' => $match2->id,
-                'player_id' => $player2->id,
-                'team' => 'Salmons',
-                'played' => true,
-                'reserve' => false,
-                'goals' => 3,
-                'assists' => 0,
-                'season_id' => $season->id,
-                'created_at' => now(),
-                'updated_at' => now(),
-            ],
-            [
-                'match_id' => $match1->id,
-                'player_id' => $player3->id,
-                'team' => 'Les Bleus',
-                'played' => true,
-                'reserve' => false,
-                'goals' => 1,
-                'assists' => 0,
-                'season_id' => $season->id,
-                'created_at' => now(),
-                'updated_at' => now(),
-            ],
-        ]);
+        $this->assertSame([$bob->id, $carl->id, $alice->id, $zoe->id], $result->pluck('id')->all());
+        $this->assertEquals([5, 2, 2, 2], $result->pluck('goals')->all());
+    }
 
-        $action = new GetGoalsLeaderboard();
-        $result = $action($season->id);
-        expect($result)->toHaveCount(3);
-        expect($result[0]->goals)->toBeGreaterThanOrEqual($result[1]->goals);
-        expect($result[1]->goals)->toBeGreaterThanOrEqual($result[2]->goals);
-    });
-
-    it('returns only the top N players if limit is set', function () {
+    public function test_it_returns_the_player_name_and_id_with_the_stat(): void
+    {
         $season = Season::factory()->create();
-        $players = Player::factory()->count(5)->create();
-        $match = FootballMatch::factory()->create(['season_id' => $season->id]);
-        foreach ($players as $i => $player) {
-            DB::table('match_player')->insert([
-                'match_id' => $match->id,
-                'player_id' => $player->id,
-                'team' => 'Les Bleus',
-                'played' => true,
-                'reserve' => false,
-                'goals' => 5 - $i,
-                'assists' => 0,
-                'season_id' => $season->id,
-                'created_at' => now(),
-                'updated_at' => now(),
-            ]);
-        }
-        $action = new GetGoalsLeaderboard();
-        $result = $action($season->id, 3);
-        expect($result)->toHaveCount(3);
-    });
+        $match = FootballMatch::factory()->for($season)->create();
+        $player = Player::factory()->create(['forename' => 'Alice', 'surname' => 'Smith']);
+        MatchPlayer::factory()->played()->for($match, 'match')->for($season)->for($player)->create(['goals' => 3]);
 
-    it('returns goals for all seasons if seasonId is all', function () {
-        $season1 = Season::factory()->create();
-        $season2 = Season::factory()->create();
+        $row = (new GetGoalsLeaderboard)($season->id)->first();
+
+        $this->assertSame($player->id, $row->id);
+        $this->assertSame('Alice', $row->forename);
+        $this->assertSame('Smith', $row->surname);
+        $this->assertEquals(3, $row->goals);
+    }
+
+    public function test_it_sums_a_players_goals_across_matches(): void
+    {
+        $season = Season::factory()->create();
+        $firstMatch = FootballMatch::factory()->for($season)->create();
+        $secondMatch = FootballMatch::factory()->for($season)->create();
         $player = Player::factory()->create();
-        $match1 = FootballMatch::factory()->create(['season_id' => $season1->id]);
-        $match2 = FootballMatch::factory()->create(['season_id' => $season2->id]);
-        DB::table('match_player')->insert([
-            [
-                'match_id' => $match1->id,
-                'player_id' => $player->id,
-                'team' => 'Les Bleus',
-                'played' => true,
-                'reserve' => false,
-                'goals' => 2,
-                'assists' => 0,
-                'season_id' => $season1->id,
-                'created_at' => now(),
-                'updated_at' => now(),
-            ],
-            [
-                'match_id' => $match2->id,
-                'player_id' => $player->id,
-                'team' => 'Les Bleus',
-                'played' => true,
-                'reserve' => false,
-                'goals' => 3,
-                'assists' => 0,
-                'season_id' => $season2->id,
-                'created_at' => now(),
-                'updated_at' => now(),
-            ],
-        ]);
-        $action = new GetGoalsLeaderboard();
-        $result = $action('all');
-        expect($result)->toHaveCount(1);
-        expect($result[0]->goals)->toBe(5);
-    });
+        MatchPlayer::factory()->played()->for($firstMatch, 'match')->for($season)->for($player)->create(['goals' => 2]);
+        MatchPlayer::factory()->played()->for($secondMatch, 'match')->for($season)->for($player)->create(['goals' => 3]);
 
-    it('does not affect player goals when editing another player', function () {
-        $season = Season::factory()->create();
-        $player1 = Player::factory()->create(['forename' => 'Alice', 'surname' => 'Smith']);
-        $player2 = Player::factory()->create(['forename' => 'Bob', 'surname' => 'Jones']);
-        $match = FootballMatch::factory()->create(['season_id' => $season->id]);
-        DB::table('match_player')->insert([
-            [
-                'match_id' => $match->id,
-                'player_id' => $player1->id,
-                'team' => 'Les Bleus',
-                'played' => true,
-                'reserve' => false,
-                'goals' => 4,
-                'assists' => 0,
-                'season_id' => $season->id,
-                'created_at' => now(),
-                'updated_at' => now(),
-            ],
-            [
-                'match_id' => $match->id,
-                'player_id' => $player2->id,
-                'team' => 'Salmons',
-                'played' => true,
-                'reserve' => false,
-                'goals' => 2,
-                'assists' => 0,
-                'season_id' => $season->id,
-                'created_at' => now(),
-                'updated_at' => now(),
-            ],
-        ]);
-        $action = new GetGoalsLeaderboard();
-        $result = $action($season->id);
-        $aliceGoals = collect($result)->firstWhere('id', $player1->id)->goals;
-        // Now edit player2's match_player record to have more goals (should not affect Alice)
-        DB::table('match_player')->where('player_id', $player2->id)->update(['goals' => 10]);
-        $result2 = $action($season->id);
-        $aliceGoals2 = collect($result2)->firstWhere('id', $player1->id)->goals;
-        expect($aliceGoals2)->toBe($aliceGoals);
-    });
+        $result = (new GetGoalsLeaderboard)($season->id);
 
-    it('ignores players with no matches played', function () {
+        $this->assertCount(1, $result);
+        $this->assertEquals(5, $result->first()->goals);
+    }
+
+    public function test_it_only_counts_the_given_season(): void
+    {
+        $firstSeason = Season::factory()->create();
+        $secondSeason = Season::factory()->create();
+        $firstMatch = FootballMatch::factory()->for($firstSeason)->create();
+        $secondMatch = FootballMatch::factory()->for($secondSeason)->create();
+        $player = Player::factory()->create();
+        MatchPlayer::factory()->played()->for($firstMatch, 'match')->for($firstSeason)->for($player)->create(['goals' => 2]);
+        MatchPlayer::factory()->played()->for($secondMatch, 'match')->for($secondSeason)->for($player)->create(['goals' => 3]);
+
+        $firstSeasonResult = (new GetGoalsLeaderboard)($firstSeason->id);
+        $secondSeasonResult = (new GetGoalsLeaderboard)($secondSeason->id);
+
+        $this->assertEquals(2, $firstSeasonResult->first()->goals);
+        $this->assertEquals(3, $secondSeasonResult->first()->goals);
+    }
+
+    public function test_it_counts_every_season_when_the_season_is_all(): void
+    {
+        $firstSeason = Season::factory()->create();
+        $secondSeason = Season::factory()->create();
+        $firstMatch = FootballMatch::factory()->for($firstSeason)->create();
+        $secondMatch = FootballMatch::factory()->for($secondSeason)->create();
+        $player = Player::factory()->create();
+        MatchPlayer::factory()->played()->for($firstMatch, 'match')->for($firstSeason)->for($player)->create(['goals' => 2]);
+        MatchPlayer::factory()->played()->for($secondMatch, 'match')->for($secondSeason)->for($player)->create(['goals' => 3]);
+
+        $result = (new GetGoalsLeaderboard)('all');
+
+        $this->assertCount(1, $result);
+        $this->assertEquals(5, $result->first()->goals);
+    }
+
+    public function test_it_returns_nothing_for_a_season_without_appearances(): void
+    {
+        $busySeason = Season::factory()->create();
+        $quietSeason = Season::factory()->create();
+        $match = FootballMatch::factory()->for($busySeason)->create();
+        MatchPlayer::factory()->played()->for($match, 'match')->for($busySeason)->for(Player::factory()->create())->create(['goals' => 3]);
+
+        $result = (new GetGoalsLeaderboard)($quietSeason->id);
+
+        $this->assertCount(0, $result);
+    }
+
+    public function test_it_returns_only_the_top_rows_when_a_limit_is_given(): void
+    {
         $season = Season::factory()->create();
-        $player1 = Player::factory()->create();
-        $player2 = Player::factory()->create();
-        $match = FootballMatch::factory()->create(['season_id' => $season->id]);
-        DB::table('match_player')->insert([
-            [
-                'match_id' => $match->id,
-                'player_id' => $player1->id,
-                'team' => 'Les Bleus',
-                'played' => true,
-                'reserve' => false,
-                'goals' => 2,
-                'assists' => 0,
-                'season_id' => $season->id,
-                'created_at' => now(),
-                'updated_at' => now(),
-            ],
-        ]);
-        $action = new GetGoalsLeaderboard();
-        $result = $action($season->id);
-        $ids = $result->pluck('id')->all();
-        expect($ids)->toContain($player1->id);
-        expect($ids)->not->toContain($player2->id);
-    });
-});
+        $match = FootballMatch::factory()->for($season)->create();
+        $players = Player::factory()->count(5)->create();
+        foreach ($players as $index => $player) {
+            MatchPlayer::factory()->played()->for($match, 'match')->for($season)->for($player)->create(['goals' => $index + 1]);
+        }
+
+        $limited = (new GetGoalsLeaderboard)($season->id, 3);
+        $unlimited = (new GetGoalsLeaderboard)($season->id);
+        $nullLimit = (new GetGoalsLeaderboard)($season->id, null);
+
+        $this->assertSame($players->reverse()->take(3)->pluck('id')->values()->all(), $limited->pluck('id')->all());
+        $this->assertCount(5, $unlimited);
+        $this->assertCount(5, $nullLimit);
+    }
+
+    public function test_it_ignores_appearances_where_the_player_did_not_play(): void
+    {
+        $season = Season::factory()->create();
+        $firstMatch = FootballMatch::factory()->for($season)->create();
+        $secondMatch = FootballMatch::factory()->for($season)->create();
+        $player = Player::factory()->create();
+        $reserveOnly = Player::factory()->create();
+        MatchPlayer::factory()->played()->for($firstMatch, 'match')->for($season)->for($player)->create(['goals' => 1]);
+        MatchPlayer::factory()->reserve()->for($secondMatch, 'match')->for($season)->for($player)->create(['goals' => 9]);
+        MatchPlayer::factory()->reserve()->for($secondMatch, 'match')->for($season)->for($reserveOnly)->create(['goals' => 9]);
+
+        $result = (new GetGoalsLeaderboard)($season->id);
+
+        $this->assertSame([$player->id], $result->pluck('id')->all());
+        $this->assertEquals(1, $result->first()->goals);
+    }
+
+    public function test_it_excludes_players_without_any_appearances(): void
+    {
+        $season = Season::factory()->create();
+        $match = FootballMatch::factory()->for($season)->create();
+        $appeared = Player::factory()->create();
+        Player::factory()->create();
+        MatchPlayer::factory()->played()->for($match, 'match')->for($season)->for($appeared)->create(['goals' => 2]);
+
+        $result = (new GetGoalsLeaderboard)($season->id);
+
+        $this->assertSame([$appeared->id], $result->pluck('id')->all());
+    }
+
+    public function test_it_returns_an_empty_collection_when_nobody_has_played(): void
+    {
+        Player::factory()->count(3)->create();
+
+        $this->assertCount(0, (new GetGoalsLeaderboard)('all'));
+    }
+}

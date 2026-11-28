@@ -31,7 +31,13 @@ class MatchPlayerFactory extends Factory
 
     public function played(): static
     {
-        return $this->state(['played' => true, 'reserve' => false]);
+        return $this->state([
+            'played' => true,
+            'reserve' => false,
+            'goals' => 0,
+            'assists' => 0,
+            'player_of_match' => false,
+        ]);
     }
 
     public function reserve(): static
