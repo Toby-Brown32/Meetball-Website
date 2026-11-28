@@ -5,7 +5,7 @@ namespace App\Http\Controllers;
 use App\Actions\Draw\DrawTeams;
 use App\Actions\Draw\FormatWeeklyDrawOutput;
 use App\Actions\Draw\GetGuaranteedPlayers;
-use App\Actions\Stats\ValidateMatchPlayerStats;
+use App\Actions\Stats\ValidateMatchPlayerStatsAction;
 use App\Http\Requests\Admin\CreateSeasonRequest;
 use App\Http\Requests\Admin\StoreMatchPlayerStatsRequest;
 use App\Http\Requests\Admin\StoreMatchRequest;
@@ -103,8 +103,7 @@ class AdminController extends Controller
 
         $match = FootballMatch::find($matchId);
 
-        $validateStats = new ValidateMatchPlayerStats;
-        [$inputErrors, $valid] = $validateStats($players, $selected);
+        [$inputErrors, $valid] = ValidateMatchPlayerStatsAction::run(players: $players, selected: $selected);
         if (! $valid) {
             return redirect()->back()->withErrors(new \Illuminate\Support\MessageBag($inputErrors))->withInput();
         }

@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Http\Controllers\AdminController;
 
+use App\Actions\Stats\ValidateMatchPlayerStatsAction;
 use App\Models\FootballMatch;
 use App\Models\MatchPlayer;
 use App\Models\Player;
@@ -87,6 +88,25 @@ class StoreMatchPlayerStatsTest extends TestCase
         $this->assertNull($row->team);
         $this->assertSame(0, $row->goals);
         $this->assertSame(0, $row->assists);
+    }
+
+    public function test_it_validates_the_submitted_players_with_the_validate_action_and_redirects_back_with_its_errors(): void
+    {
+        $this->actingAsAdministrator();
+        $match = FootballMatch::factory()->create();
+        $player = Player::factory()->create();
+        ValidateMatchPlayerStatsAction::shouldRun()
+            ->once()
+            ->withArgs(fn (array $players, array $selected) => $selected === [$player->id] && isset($players[$player->id]))
+            ->andReturn([['players.'.$player->id.'.played' => 'Nope.'], false]);
+
+        $this->post(route('admin.stats_inputter.store'), [
+            'match_id' => $match->id,
+            'players' => [$player->id => ['team' => 'Salmons', 'played' => 1]],
+            'selected' => [$player->id],
+        ])->assertSessionHasErrors(['players.'.$player->id.'.played' => 'Nope.']);
+
+        $this->assertSame(0, MatchPlayer::count());
     }
 
     public function test_it_saves_goals_and_assists_and_treats_blank_boxes_as_zero(): void
