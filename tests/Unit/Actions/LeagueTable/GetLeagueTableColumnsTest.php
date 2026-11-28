@@ -1,40 +1,79 @@
 <?php
 
-declare(strict_types=1);
-
 namespace Tests\Unit\Actions\LeagueTable;
 
-use PHPUnit\Framework\TestCase;
+use App\Actions\LeagueTable\GetLeagueTableColumns;
+use Tests\TestCase;
 
-describe('GetLeagueTableColumns', function () {
-    it('returns player columns when isPlayers true', function () {
-        $action = new \App\Actions\LeagueTable\GetLeagueTableColumns();
-        $columns = $action(true);
-        $labels = array_column($columns, 'label');
-        $expected = ['Player', 'Played', 'Wins', 'Points'];
-        expect($labels)->toEqual($expected);
-        expect(is_callable($columns[0]['render']))->toBeTrue();
-    });
+class GetLeagueTableColumnsTest extends TestCase
+{
+    public function test_it_returns_the_team_columns_by_default(): void
+    {
+        $columns = (new GetLeagueTableColumns)();
 
-    it('returns team columns when isPlayers false', function () {
-        $action = new \App\Actions\LeagueTable\GetLeagueTableColumns();
-        $columns = $action(false);
-        $labels = array_column($columns, 'label');
-        $expected = ['Team', 'Played', 'Won', 'Drawn', 'Lost', 'GF', 'GA', 'GD', 'Points'];
-        expect($labels)->toEqual($expected);
-        expect(isset($columns[0]['render']))->toBeFalse();
-    });
+        $this->assertSame(
+            ['Team', 'Played', 'Won', 'Drawn', 'Lost', 'GF', 'GA', 'GD', 'Points'],
+            array_column($columns, 'label'),
+        );
+        $this->assertSame(
+            ['team', 'played', 'won', 'drawn', 'lost', 'gf', 'ga', 'gd', 'points'],
+            array_column($columns, 'key'),
+        );
+    }
 
-    it('render functions return expected values', function () {
-        $action = new \App\Actions\LeagueTable\GetLeagueTableColumns();
-        $playerColumns = $action(true);
-        $row = ['player_id' => 1, 'player' => 'Test Player'];
+    public function test_it_returns_the_team_columns_when_players_is_false(): void
+    {
+        $columns = (new GetLeagueTableColumns)(false);
 
-        $html = $playerColumns[0]['render']($row);
-        expect($html)->toContain('players/1');
-        expect($html)->toContain('Test Player');
+        $this->assertSame('Team', $columns[0]['label']);
+        $this->assertArrayNotHasKey('render', $columns[0]);
+    }
 
-        $plainRow = ['player' => 'Test Player'];
-        expect($playerColumns[0]['render']($plainRow))->toBe('Test Player');
-    });
-});
+    public function test_it_hides_the_detail_columns_below_the_large_breakpoint(): void
+    {
+        $columns = (new GetLeagueTableColumns)(false);
+
+        $hidden = array_column(array_filter($columns, fn (array $column): bool => ($column['hideBelowLg'] ?? false) === true), 'label');
+        $this->assertSame(['Drawn', 'Lost', 'GF', 'GA'], array_values($hidden));
+    }
+
+    public function test_it_returns_the_player_columns_when_players_is_true(): void
+    {
+        $columns = (new GetLeagueTableColumns)(true);
+
+        $this->assertSame(['Player', 'Played', 'Wins', 'Points'], array_column($columns, 'label'));
+        $this->assertSame(['player', 'played', 'wins', 'points'], array_column($columns, 'key'));
+        $this->assertIsCallable($columns[0]['render']);
+    }
+
+    public function test_the_player_column_links_to_the_profile_when_the_row_has_an_id(): void
+    {
+        $column = (new GetLeagueTableColumns)(true)[0];
+
+        $html = $column['render'](['player_id' => 1, 'player' => 'Test Player']);
+
+        $this->assertSame(
+            '<a href="'.route('players.show', 1).'" class="text-[#EAD63D] hover:underline">Test Player</a>',
+            $html,
+        );
+    }
+
+    public function test_the_player_column_renders_plain_text_when_the_row_has_no_id(): void
+    {
+        $column = (new GetLeagueTableColumns)(true)[0];
+
+        $this->assertSame('Test Player', $column['render'](['player' => 'Test Player']));
+    }
+
+    public function test_the_player_column_escapes_html_in_names(): void
+    {
+        $column = (new GetLeagueTableColumns)(true)[0];
+
+        $linked = $column['render'](['player_id' => 1, 'player' => '<script>alert(1)</script>']);
+        $plain = $column['render'](['player' => '<b>Bold</b>']);
+
+        $this->assertStringNotContainsString('<script>', $linked);
+        $this->assertStringContainsString('&lt;script&gt;', $linked);
+        $this->assertSame('&lt;b&gt;Bold&lt;/b&gt;', $plain);
+    }
+}

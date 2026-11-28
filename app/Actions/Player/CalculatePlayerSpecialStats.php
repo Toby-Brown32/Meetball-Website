@@ -22,24 +22,18 @@ class CalculatePlayerSpecialStats
         $playerOfMatch = 0;
         foreach ($uniqueMatches as $mp) {
             $match = $matches[$mp->match_id] ?? null;
-            if (!$match) {
+            if (! $match) {
                 continue;
             }
             $teamCol = $teamColumns[$mp->team] ?? null;
-            $oppCol = null;
-
-            // Clean sheets are currently determined using the opponent's goals column.
-            if ($mp->team === 'Salmons') {
-                $oppCol = isset($match->bleu_goals)
-                    ? 'bleu_goals'
-                    : (isset($match->lemon_goals)
-                        ? 'lemon_goals'
-                        : null
-                    );
-            } elseif ($mp->team === 'Les Bleus') {
-                $oppCol = isset($match->salmon_goals) ? 'salmon_goals' : null;
+            $opponentGoals = null;
+            foreach ($teamColumns as $name => $col) {
+                if ($name !== $mp->team && isset($match->$col)) {
+                    $opponentGoals = $match->$col;
+                    break;
+                }
             }
-            if ($teamCol && $oppCol && ($match->$oppCol ?? null) === 0) {
+            if ($teamCol && isset($match->$teamCol) && $opponentGoals === 0) {
                 $cleanSheets++;
             }
             $goalsInMatch = $matchPlayers
@@ -55,6 +49,7 @@ class CalculatePlayerSpecialStats
                 $playerOfMatch++;
             }
         }
+
         return [
             'clean_sheets' => $cleanSheets,
             'hattricks' => $hattricks,
