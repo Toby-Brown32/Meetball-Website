@@ -37,7 +37,7 @@
                 >
                     <div class="flex-1">
                         <div class="text-slate-400 text-sm mb-4">
-                            {{ \Carbon\Carbon::parse($match->match_date)->format('l, M d, Y') }}
+                            <x-date-value :date="$match->match_date" />
                         </div>
 
                         <div class="inline-block bg-[#EAD63D]/15 text-[#EAD63D] text-xs font-bold px-3 py-1 rounded-full mb-4 uppercase tracking-wide border border-[#EAD63D]/30">

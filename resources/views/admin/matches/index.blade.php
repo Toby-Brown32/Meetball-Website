@@ -32,7 +32,7 @@
 		@foreach($matches as $match)
 			<div class="bg-gradient-to-br from-gray-800 to-gray-700 rounded-lg p-6 border border-amber-500/50 hover:border-amber-400/60 transition hover:shadow-lg hover:shadow-amber-500/30">
 				<div class="text-gray-300 text-sm mb-4">
-					{{ \Carbon\Carbon::parse($match->match_date)->format('l, M d, Y') }}
+					<x-date-value :date="$match->match_date" />
 				</div>
 
 				<div class="inline-block bg-yellow-700 text-yellow-50 text-xs font-bold px-3 py-1 rounded-full mb-4 uppercase tracking-wide">

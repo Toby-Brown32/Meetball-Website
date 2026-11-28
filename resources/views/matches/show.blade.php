@@ -15,7 +15,7 @@
     <x-animated-section :delay="400" class="block bg-gradient-to-br from-gray-800 via-gray-700 to-gray-900 rounded-xl p-8 shadow-xl border border-gray-600">
         <div class="text-center mb-8">
             <div class="text-gray-400 text-sm mb-2">
-                {{ \Carbon\Carbon::parse($match->match_date)->format('l, F d, Y') }}
+                <x-date-value :date="$match->match_date" style="weekday-long-month" />
             </div>
             <div class="inline-block bg-[#EAD63D]/15 text-[#EAD63D] text-sm font-bold px-4 py-2 rounded-full mb-6 uppercase tracking-wide border border-[#EAD63D]/30">
                 {{ $match->season?->name ?? 'No Season' }}

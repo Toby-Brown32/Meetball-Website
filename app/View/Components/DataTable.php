@@ -2,53 +2,34 @@
 
 namespace App\View\Components;
 
+use Illuminate\Contracts\View\View;
 use Illuminate\View\Component;
 
 class DataTable extends Component
 {
-    public $rows;
+    public bool $highlightFirst;
 
-    public $columns;
-
-    public $highlightFirst;
-
-    public $striped;
-
-    public $tableClass;
-
-    public $theadClass;
-
-    public $tbodyClass;
-
-    public $rowClass;
-
-    public $cellClass;
+    public bool $striped;
 
     /**
-     * Create a new component instance.
-     *
-     * @return void
+     * @param  iterable<int, mixed>  $rows  Arrays or objects, one per table row.
+     * @param  array<int, array<string, mixed>>  $columns  Column definitions (label, key, align, class, cellClass, render, hideOnMobile, hideBelowMd, hideBelowLg).
+     * @param  bool|string  $highlightFirst  Ring the first row.
+     * @param  bool|string  $striped  Alternate the row backgrounds.
      */
     public function __construct(
-        $rows,
-        $columns,
-        $highlightFirst = false,
-        $striped = true,
-        $tableClass = '',
-        $theadClass = '',
-        $tbodyClass = '',
-        $rowClass = '',
-        $cellClass = ''
+        public iterable $rows,
+        public array $columns,
+        bool|string $highlightFirst = false,
+        bool|string $striped = true,
+        public string $tableClass = '',
+        public string $theadClass = '',
+        public string $tbodyClass = '',
+        public string $rowClass = '',
+        public string $cellClass = '',
     ) {
-        $this->rows = $rows;
-        $this->columns = $columns;
-        $this->highlightFirst = $highlightFirst;
-        $this->striped = $striped;
-        $this->tableClass = $tableClass;
-        $this->theadClass = $theadClass;
-        $this->tbodyClass = $tbodyClass;
-        $this->rowClass = $rowClass;
-        $this->cellClass = $cellClass;
+        $this->highlightFirst = $highlightFirst === true || $highlightFirst === 'true';
+        $this->striped = $striped === true || $striped === 'true';
     }
 
     /**
@@ -71,12 +52,7 @@ class DataTable extends Component
         return '';
     }
 
-    /**
-     * Get the view / contents that represent the component.
-     *
-     * @return \Illuminate\View\View|string
-     */
-    public function render()
+    public function render(): View
     {
         return view('components.data-table');
     }

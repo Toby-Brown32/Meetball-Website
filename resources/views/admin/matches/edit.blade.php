@@ -12,7 +12,7 @@
 	<h1 class="text-2xl font-bold mb-4">Edit Match</h1>
 
 	<div class="mb-6 text-gray-300">
-		<p><strong>Date:</strong> {{ \Carbon\Carbon::parse($match->match_date)->format('F d, Y') }}</p>
+		<p><strong>Date:</strong> <x-date-value :date="$match->match_date" style="long-month" /></p>
 		<p><strong>Season:</strong> {{ $match->season?->name ?? 'No Season' }}</p>
 		<p><strong>Score:</strong>
 			<span class="text-pink-600">Salmons {{ $match->salmon_goals ?? 0 }}</span>
