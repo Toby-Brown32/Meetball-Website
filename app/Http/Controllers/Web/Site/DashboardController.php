@@ -5,11 +5,12 @@ namespace App\Http\Controllers\Web\Site;
 use App\Http\Controllers\Web\BaseWebController;
 use App\Models\FootballMatch;
 use App\Models\Season;
+use App\Services\Stats\LastResultService;
 use Illuminate\View\View;
 
 class DashboardController extends BaseWebController
 {
-    public function index(): View
+    public function index(LastResultService $lastResults): View
     {
         $today = now()->toDateString();
 
@@ -47,6 +48,7 @@ class DashboardController extends BaseWebController
             'currentSeason' => $currentSeason,
             'matchesPlayed' => $matchesPlayed,
             'goalsScored' => $goalsScored,
+            'lastResult' => $lastResults->latest(),
         ]);
     }
 }

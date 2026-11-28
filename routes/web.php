@@ -17,6 +17,7 @@ use App\Models\Season;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', [DashboardController::class, 'index'])->name('dashboard');
+Route::view('/privacy', 'privacy')->name('privacy');
 Route::get('/matches', [MatchController::class, 'index'])->name('matches.index');
 Route::get('/matches/{match}', [MatchController::class, 'show'])->name('matches.show');
 Route::get('/leaderboard', [LeaderboardController::class, 'index'])->name('leaderboard.index');

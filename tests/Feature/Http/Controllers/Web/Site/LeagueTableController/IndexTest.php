@@ -76,7 +76,7 @@ class IndexTest extends TestCase
             ->assertViewIs('public.players_league_table')
             ->assertViewHas('season', $season->id)
             ->assertViewHas('table', fn ($table) => array_column($table, 'player_id') === [$winner->id, $loser->id] && array_column($table, 'points') === [3, 0])
-            ->assertViewHas('columns', fn ($columns) => array_column($columns, 'label') === ['Player', 'Played', 'Wins', 'Points'])
+            ->assertViewHas('columns', fn ($columns) => array_column($columns, 'label') === ['#', 'Player', 'Played', 'Wins', 'Points'])
             ->assertSeeText('Winnie Winner')
             ->assertSeeText('Larry Loser')
             ->assertDontSeeText('Benny Bench')

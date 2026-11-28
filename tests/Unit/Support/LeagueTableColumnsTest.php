@@ -26,7 +26,9 @@ class LeagueTableColumnsTest extends TestCase
         $columns = LeagueTableColumns::for(false);
 
         $this->assertSame('Team', $columns[0]['label']);
-        $this->assertArrayNotHasKey('render', $columns[0]);
+        $this->assertStringContainsString('border-team-salmons', $columns[0]['render'](['team' => 'Salmons']));
+        $this->assertStringContainsString('Les Bleus', $columns[0]['render'](['team' => 'Les Bleus']));
+        $this->assertStringContainsString('&lt;b&gt;', $columns[0]['render'](['team' => '<b>']));
     }
 
     public function test_it_hides_the_detail_columns_below_the_large_breakpoint(): void
@@ -41,33 +43,41 @@ class LeagueTableColumnsTest extends TestCase
     {
         $columns = LeagueTableColumns::for(true);
 
-        $this->assertSame(['Player', 'Played', 'Wins', 'Points'], array_column($columns, 'label'));
-        $this->assertSame(['player', 'played', 'wins', 'points'], array_column($columns, 'key'));
-        $this->assertIsCallable($columns[0]['render']);
+        $this->assertSame(['#', 'Player', 'Played', 'Wins', 'Points'], array_column($columns, 'label'));
+        $this->assertSame(['rank', 'player', 'played', 'wins', 'points'], array_column($columns, 'key'));
+        $this->assertIsCallable($columns[1]['render']);
+    }
+
+    public function test_the_rank_column_counts_from_one(): void
+    {
+        $column = LeagueTableColumns::for(true)[0];
+
+        $this->assertStringContainsString('>1</span>', $column['render']([], 0));
+        $this->assertStringContainsString('>3</span>', $column['render']([], 2));
     }
 
     public function test_the_player_column_links_to_the_profile_when_the_row_has_an_id(): void
     {
-        $column = LeagueTableColumns::for(true)[0];
+        $column = LeagueTableColumns::for(true)[1];
 
         $html = $column['render'](['player_id' => 1, 'player' => 'Test Player']);
 
         $this->assertSame(
-            '<a href="'.route('players.show', 1).'" class="text-[#EAD63D] hover:underline">Test Player</a>',
+            '<a href="'.route('players.show', 1).'" class="text-white hover:text-brand">Test Player</a>',
             $html,
         );
     }
 
     public function test_the_player_column_renders_plain_text_when_the_row_has_no_id(): void
     {
-        $column = LeagueTableColumns::for(true)[0];
+        $column = LeagueTableColumns::for(true)[1];
 
         $this->assertSame('Test Player', $column['render'](['player' => 'Test Player']));
     }
 
     public function test_the_player_column_escapes_html_in_names(): void
     {
-        $column = LeagueTableColumns::for(true)[0];
+        $column = LeagueTableColumns::for(true)[1];
 
         $linked = $column['render'](['player_id' => 1, 'player' => '<script>alert(1)</script>']);
         $plain = $column['render'](['player' => '<b>Bold</b>']);
