@@ -31,3 +31,6 @@ Thumbs.db
 *.sqlite
 *.sqlite3
 database.sqlite
+/.impeccable
+/PRODUCT.md
+/DESIGN.md

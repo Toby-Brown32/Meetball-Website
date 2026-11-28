@@ -14,9 +14,9 @@ class LeaderboardColumns
                 'label' => '#',
                 'key' => 'rank',
                 'align' => 'left',
-                'class' => 'font-semibold text-blue-300',
+                'class' => 'w-16 font-semibold text-white/50',
                 'render' => function ($row, $i) {
-                    return $i + 1;
+                    return RankBadge::html($i);
                 },
             ],
             [
@@ -28,7 +28,7 @@ class LeaderboardColumns
                     $url = route('players.show', $row->id);
                     $name = e($row->forename.' '.$row->surname);
 
-                    return '<a href="'.$url.'" class="text-[#EAD63D] hover:underline">'.$name.'</a>';
+                    return '<a href="'.$url.'" class="text-white hover:text-brand">'.$name.'</a>';
                 },
             ],
         ];
@@ -38,13 +38,13 @@ class LeaderboardColumns
                 'label' => 'Matches Played',
                 'key' => 'played',
                 'align' => 'right',
-                'class' => 'font-bold text-blue-200',
+                'class' => 'font-bold',
             ];
             $columns[] = [
                 'label' => 'Played %',
                 'key' => 'played_pct',
                 'align' => 'right',
-                'class' => 'text-gray-300',
+                'class' => 'text-white/60',
                 'render' => function ($row) {
                     return $row->played_pct.'%';
                 },

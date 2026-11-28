@@ -17,7 +17,7 @@
             @click="open = !open"
             aria-haspopup="listbox"
             :aria-expanded="open.toString()"
-            class="{{ $width }} text-left {{ $buttonClass }} focus:outline-none focus:ring-1 focus:ring-blue-500">
+            class="{{ $width }} text-left {{ $buttonClass }} focus:outline-none focus:ring-2 focus:ring-brand">
         <span class="truncate text-sm font-medium" x-text="label">{{ $selectedName }}</span>
         <svg class="w-4 h-4 text-gray-300" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
@@ -33,11 +33,11 @@
         x-transition:leave-end="opacity-0 transform scale-95"
         @click.outside="open = false"
         role="listbox"
-        class="absolute left-0 mt-2 min-w-full bg-gray-900 text-white rounded-lg shadow-lg z-50 ring-1 ring-black/20 {{ $showAll ? '' : 'overflow-auto ' }}{{ $showAll ? '' : ($showScrollbar ? 'dropdown-scrollbar ' : 'no-scrollbar ') }}{{ $showAll ? '' : 'max-h-60' }}">
+        class="absolute left-0 mt-2 min-w-full bg-gray-900 text-white rounded-2xl p-1 shadow-xl z-50 ring-1 ring-white/15 {{ $showAll ? '' : 'overflow-auto ' }}{{ $showAll ? '' : ($showScrollbar ? 'dropdown-scrollbar ' : 'no-scrollbar ') }}{{ $showAll ? '' : 'max-h-60' }}">
         @foreach($items as $it)
             <li data-value="{{ $it['value'] }}" data-action="{{ $it['action'] ?? '' }}"
                 @click="selected = @js((string) $it['value']); label = $event.target.textContent.trim(); open = false; @if($autosubmit) $nextTick(() => { const f = $event.target.closest('form'); if (f) { const hidden = f.querySelector('input[name=\'{{ $name }}\']'); if (hidden) hidden.value = selected; const action = $event.target.getAttribute('data-action'); if (action) f.action = action; f.submit(); } }) @endif"
-                class="px-4 py-2 hover:bg-gray-800 cursor-pointer"
+                class="rounded-xl px-4 py-2 hover:bg-white/10 cursor-pointer"
                 role="option">{{ $it['label'] }}</li>
         @endforeach
     </ul>

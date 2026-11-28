@@ -4,7 +4,6 @@ use App\Http\Controllers\Auth\AuthenticatedSessionController;
 use App\Http\Controllers\Web\Admin\MatchController as AdminMatchController;
 use App\Http\Controllers\Web\Admin\PlayerController as AdminPlayerController;
 use App\Http\Controllers\Web\Admin\SeasonController as AdminSeasonController;
-use App\Http\Controllers\Web\Admin\StatsInputterController;
 use App\Http\Controllers\Web\Admin\WeeklyDrawController;
 use App\Http\Controllers\Web\Site\DashboardController;
 use App\Http\Controllers\Web\Site\LeaderboardController;
@@ -17,6 +16,7 @@ use App\Models\Season;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', [DashboardController::class, 'index'])->name('dashboard');
+Route::view('/privacy', 'privacy')->name('privacy');
 Route::get('/matches', [MatchController::class, 'index'])->name('matches.index');
 Route::get('/matches/{match}', [MatchController::class, 'show'])->name('matches.show');
 Route::get('/leaderboard', [LeaderboardController::class, 'index'])->name('leaderboard.index');
@@ -49,8 +49,8 @@ Route::middleware('auth')->group(function () {
 
     Route::get('/weekly_draw', [WeeklyDrawController::class, 'show'])->name('admin.weekly_draw')->can('draw', Player::class);
     Route::post('/weekly_draw', [WeeklyDrawController::class, 'store'])->name('admin.weekly_draw.store')->can('draw', Player::class);
-    Route::get('/stats_inputter', [StatsInputterController::class, 'create'])->name('admin.stats_inputter')->can('inputStats', FootballMatch::class);
-    Route::post('/stats_inputter', [StatsInputterController::class, 'store'])->name('admin.stats_inputter.store')->can('inputStats', FootballMatch::class);
+    Route::put('/weekly_draw/lineup', [WeeklyDrawController::class, 'updateLineup'])->name('admin.weekly_draw.lineup')->can('draw', Player::class);
+    Route::post('/weekly_draw/finalise', [WeeklyDrawController::class, 'finalise'])->name('admin.weekly_draw.finalise')->can('create', FootballMatch::class);
     Route::get('/add_players', [AdminPlayerController::class, 'create'])->name('admin.add_players')->can('create', Player::class);
     Route::post('/add_players', [AdminPlayerController::class, 'store'])->name('admin.add_players.store')->can('create', Player::class);
     Route::get('/new_season', [AdminSeasonController::class, 'create'])->name('admin.new_season')->can('create', Season::class);

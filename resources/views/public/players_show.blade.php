@@ -2,100 +2,83 @@
 
 @section('title', $player->forename . ' ' . $player->surname)
 @section('content')
+<div class="mx-auto max-w-6xl px-4 sm:px-6">
+    <a href="{{ route('players.index') }}" class="text-sm font-semibold text-brand underline decoration-brand/40 underline-offset-4 hover:decoration-brand">&larr; Back to all players</a>
 
+    <span class="mt-5 flex h-14 w-14 items-center justify-center rounded-full bg-brand font-display text-xl font-extrabold text-ink" aria-hidden="true">{{ strtoupper(substr($player->forename, 0, 1)) }}{{ strtoupper(substr($player->surname, 0, 1)) }}</span>
 
-<div class="w-full bg-gradient-to-br from-gray-900 via-gray-800 to-gray-700 rounded-2xl shadow-xl p-3 sm:p-4 mb-4 border border-gray-700">
-    <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div class="flex items-center gap-3 min-w-0">
-            <div class="w-12 h-12 rounded-full bg-[#EAD63D] flex items-center justify-center text-2xl font-extrabold text-gray-900 shadow-lg flex-shrink-0">
-                {{ strtoupper(substr($player->forename,0,1)) }}{{ strtoupper(substr($player->surname,0,1)) }}
+    <x-page-heading :title="$player->forename . ' ' . $player->surname" class="mt-4">
+        <x-slot:controls>
+            <form method="GET" action="" class="flex flex-wrap items-end gap-x-6 gap-y-3">
+                <div class="flex flex-col gap-1">
+                    <label for="season_id" class="text-sm font-semibold text-white/70">Season</label>
+                    <x-season-select :seasons="$seasons" :selected="$seasonId" />
+                </div>
+
+                <div class="flex flex-col gap-1">
+                    <label for="comparePlayer" class="text-sm font-semibold text-white/70">Compare</label>
+                    <x-dropdown name="comparePlayer" :items="$playerItems" :selected="request('comparePlayer')" :placeholder="'Compare player'" width="w-full sm:w-56" showScrollbar="true" />
+                </div>
+
+                <input type="hidden" name="id" value="{{ $player->id }}" />
+            </form>
+        </x-slot:controls>
+    </x-page-heading>
+
+    <div class="grid grid-cols-1 items-start gap-8 lg:grid-cols-[1fr_1.45fr_1fr]">
+        <div class="grid grid-cols-4 gap-x-3 gap-y-5 lg:grid-cols-2 lg:gap-x-6 lg:gap-y-6">
+            @foreach($firstHalf as $i => $stat)
+                <x-stat-card :label="$stat['label']" :value="$stat['value']" :delay="0" compactOnMobile />
+            @endforeach
+        </div>
+
+        <div class="w-full border-t border-white/15 pt-3">
+            <div class="relative h-80 w-full sm:h-[26rem]">
+                <canvas id="playerComparisonChart" class="absolute inset-0 h-full w-full"></canvas>
             </div>
-            <h3 class="text-xl sm:text-2xl font-extrabold tracking-tight text-transparent bg-clip-text bg-[#EAD63D] leading-tight">
-                {{ $player->forename }} {{ $player->surname }}
-            </h3>
+
+            <ul class="mt-2 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-sm font-semibold">
+                <li class="flex items-center gap-2"><x-team-tag team="Salmons" variant="dot" class="h-2.5 w-2.5 rounded-full" />{{ $player->forename }} {{ $player->surname }}</li>
+                @if(isset($compareStatList))
+                    <li class="flex items-center gap-2"><x-team-tag team="Les Bleus" variant="dot" class="h-2.5 w-2.5 rounded-full" />{{ $comparePlayer->forename ?? '' }} {{ $comparePlayer->surname ?? '' }}</li>
+                @endif
+            </ul>
+        </div>
+
+        <div class="grid grid-cols-4 gap-x-3 gap-y-5 lg:grid-cols-2 lg:gap-x-6 lg:gap-y-6">
+            @foreach($secondHalf as $i => $stat)
+                <x-stat-card :label="$stat['label']" :value="$stat['value']" :delay="0" compactOnMobile />
+            @endforeach
         </div>
     </div>
 
-    <form method="GET" action="" class="mt-4 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-        <div class="flex flex-col gap-3 sm:flex-row sm:items-end">
-            <div class="flex flex-col gap-1">
-                <label for="season_id" class="font-semibold text-[#EAD63D] text-sm">Season</label>
-                <x-season-select :seasons="$seasons" :selected="$seasonId" />
-            </div>
-
-            <div class="flex flex-col gap-1">
-                <label for="comparePlayer" class="font-semibold text-[#EAD63D] text-sm">Compare</label>
-                <x-dropdown name="comparePlayer" :items="$playerItems" :selected="request('comparePlayer')" :placeholder="'Compare player'" width="w-full sm:w-56" showScrollbar="true" />
-            </div>
-        </div>
-
-        <input type="hidden" name="id" value="{{ $player->id }}" />
-    </form>
+    @vite(['resources/js/playerChart.js'])
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            if (window.renderPlayerComparisonChart) {
+                const ctx = document.getElementById('playerComparisonChart').getContext('2d');
+                const labels = @json(array_column($radarStats, 'label'));
+                const playerData = @json(array_column($radarStats, 'value'));
+                const playerRaw = @json(array_column($radarStats, 'raw'));
+                const datasets = [
+                    {
+                        label: '{{ $player->forename }} {{ $player->surname }}',
+                        data: playerData,
+                        rawData: playerRaw
+                    }
+                ];
+                @if(isset($compareStatList))
+                    const compareData = @json(array_column($compareStatList, 'value'));
+                    const compareRaw = @json(array_column($compareStatList, 'raw'));
+                    datasets.push({
+                        label: '{{ $comparePlayer->forename ?? '' }} {{ $comparePlayer->surname ?? '' }}',
+                        data: compareData,
+                        rawData: compareRaw
+                    });
+                @endif
+                window.renderPlayerComparisonChart(ctx, labels, datasets);
+            }
+        });
+    </script>
 </div>
-
-<div class="grid grid-cols-1 lg:grid-cols-3 gap-6 w-full items-start justify-center mb-8">
-    <div class="grid grid-cols-4 lg:grid-cols-2 gap-2 sm:gap-3 lg:gap-4">
-        @foreach($firstHalf as $i => $stat)
-            <x-stat-card :label="$stat['label']" :value="$stat['value']" :delay="0" compactOnMobile />
-        @endforeach
-    </div>
-
-    <div class="flex flex-col items-center w-full">
-        <div class="w-full bg-gray-900 rounded-xl p-4 sm:p-6 border border-gray-700">
-            <div class="relative w-full h-72 sm:h-80">
-                <canvas id="playerComparisonChart" class="absolute inset-0 w-full h-full"></canvas>
-            </div>
-        </div>
-
-
-        @vite(['resources/js/playerChart.js'])
-        <script>
-            document.addEventListener('DOMContentLoaded', function() {
-                if (window.renderPlayerComparisonChart) {
-                    const ctx = document.getElementById('playerComparisonChart').getContext('2d');
-                    const labels = @json(array_column($radarStats, 'label'));
-                    const playerData = @json(array_column($radarStats, 'value'));
-                    const playerRaw = @json(array_column($radarStats, 'raw'));
-                    const datasets = [
-                        {
-                            label: '{{ $player->forename }} {{ $player->surname }}',
-                            data: playerData,
-                            rawData: playerRaw,
-                            backgroundColor: 'rgba(234, 214, 61, 0.7)',
-                            borderColor: 'rgba(234, 214, 61, 1)',
-                            borderWidth: 1
-                        }
-                    ];
-                    @if(isset($compareStatList))
-                        const compareData = @json(array_column($compareStatList, 'value'));
-                        const compareRaw = @json(array_column($compareStatList, 'raw'));
-                        datasets.push({
-                            label: '{{ $comparePlayer->forename ?? '' }} {{ $comparePlayer->surname ?? '' }}',
-                            data: compareData,
-                            rawData: compareRaw,
-                            backgroundColor: 'rgba(61, 156, 234, 0.7)',
-                            borderColor: 'rgba(61, 156, 234, 1)',
-                            borderWidth: 1
-                        });
-                    @endif
-                    window.renderPlayerComparisonChart(ctx, labels, datasets);
-                }
-            });
-        </script>
-
-        <x-button-link :href="route('players.index')" class="mt-4 mx-auto w-full flex justify-center" x-data="{ show: false }" x-init="setTimeout(() => show = true, 600)" x-show="show" x-transition:enter="transition ease-out duration-700" x-transition:enter-start="opacity-0 translate-y-8 scale-95" x-transition:enter-end="opacity-100 translate-y-0 scale-100">
-            Back to all players
-        </x-button-link>
-    </div>
-
-    <div class="grid grid-cols-4 lg:grid-cols-2 gap-2 sm:gap-3 lg:gap-4">
-        @foreach($secondHalf as $i => $stat)
-            <x-stat-card :label="$stat['label']" :value="$stat['value']" :delay="0" compactOnMobile />
-        @endforeach
-    </div>
-</div>
-
-
 @endsection
-
-

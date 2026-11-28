@@ -14,7 +14,7 @@
     <script defer src="https://unpkg.com/alpinejs@3.x.x/dist/cdn.min.js"></script>
 </head>
 
-<body class="min-h-full bg-gray-900 text-white flex flex-col">
+<body class="min-h-full bg-gray-900 font-body text-white flex flex-col">
 
     <header class="border-b border-white/20 bg-[#EAD63D] text-[#50482D] w-full">
         <div class="w-full px-4 sm:px-6 lg:px-8">
@@ -104,7 +104,10 @@
 
     <footer class="border-t border-white/20 w-full">
         <div class="w-full px-4 sm:px-6 lg:px-8 py-6 text-sm flex flex-col md:flex-row items-center justify-between gap-4">
-            <div class="w-full md:w-auto text-center md:text-left text-white">&copy; {{ date('Y') }} Meetball</div>
+            <div class="flex w-full items-center justify-center gap-x-6 text-white md:w-auto md:justify-start">
+                <span>&copy; {{ date('Y') }} Meetball</span>
+                <a href="{{ route('privacy') }}" class="underline decoration-white/30 underline-offset-4 hover:text-brand hover:decoration-brand">Privacy</a>
+            </div>
             <div class="hidden md:flex flex-1"></div>
             <div class="flex items-center gap-3 w-full md:w-auto justify-center md:justify-end text-white">
                 <span class="font-semibold">Toby Brown</span>

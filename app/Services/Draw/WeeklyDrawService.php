@@ -42,4 +42,38 @@ class WeeklyDrawService
 
         return $teams;
     }
+
+    /**
+     * @param  array<string, mixed>  $teams
+     * @return array{salmons: list<int>, lemons: list<int>, reserves: list<int>}
+     */
+    public function lineupIds(array $teams): array
+    {
+        return [
+            'salmons' => $teams['A']['players']->pluck('id')->map(fn ($id) => (int) $id)->values()->all(),
+            'lemons' => $teams['B']['players']->pluck('id')->map(fn ($id) => (int) $id)->values()->all(),
+            'reserves' => $teams['reserves']->pluck('id')->map(fn ($id) => (int) $id)->values()->all(),
+        ];
+    }
+
+    /**
+     * @param  array<string, mixed>  $teams
+     * @return array<int, list<string>>
+     */
+    public function reasonsByPlayer(array $teams): array
+    {
+        $reasons = [];
+
+        foreach ([$teams['A']['players'], $teams['B']['players'], $teams['reserves']] as $players) {
+            foreach ($players as $player) {
+                $playerReasons = $player->guaranteed_reasons ?? [];
+
+                if ($playerReasons !== []) {
+                    $reasons[(int) $player->id] = array_values($playerReasons);
+                }
+            }
+        }
+
+        return $reasons;
+    }
 }

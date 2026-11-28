@@ -14,7 +14,7 @@ class FootballMatchPolicyTest extends TestCase
      */
     private function abilities(): array
     {
-        return ['viewAny', 'create', 'update', 'delete', 'inputStats'];
+        return ['viewAny', 'create', 'update', 'delete'];
     }
 
     public function test_it_allows_an_administrator_every_ability(): void
