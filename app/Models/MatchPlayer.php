@@ -5,8 +5,12 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
+/**
+ * @property string|null $team
+ */
 class MatchPlayer extends BaseModel
 {
+    /** @use HasFactory<\Database\Factories\MatchPlayerFactory> */
     use HasFactory;
 
     protected $table = 'match_player';
@@ -25,16 +29,19 @@ class MatchPlayer extends BaseModel
         'season_id' => 'int',
     ];
 
+    /** @return BelongsTo<FootballMatch, $this> */
     public function match(): BelongsTo
     {
         return $this->belongsTo(FootballMatch::class, 'match_id');
     }
 
+    /** @return BelongsTo<Player, $this> */
     public function player(): BelongsTo
     {
         return $this->belongsTo(Player::class);
     }
 
+    /** @return BelongsTo<Season, $this> */
     public function season(): BelongsTo
     {
         return $this->belongsTo(Season::class);

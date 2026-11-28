@@ -35,8 +35,8 @@ class LeagueTableController extends BaseWebController
     /**
      * Show the players league table page.
      *
-     * @param  int  $season
-     * @param  \Illuminate\Support\Collection  $seasons
+     * @param  int|string|null  $season
+     * @param  \Illuminate\Support\Collection<int, Season>  $seasons
      */
     private function playersLeagueTable($season, $seasons, LeagueTableService $leagueTable): View
     {

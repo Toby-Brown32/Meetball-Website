@@ -57,7 +57,7 @@ class MatchController extends BaseWebController
             ->sortByDesc(fn (Player $player) => $player->pivot->assists);
         $playedPlayers = $squad
             ->filter(fn (Player $player) => $player->pivot->played == 1)
-            ->groupBy(fn (Player $player) => $player->pivot->team);
+            ->groupBy(fn (Player $player): string => (string) $player->pivot->team);
         $reservePlayers = $squad->filter(fn (Player $player) => $player->pivot->reserve == 1);
 
         return view('matches.show')->with([

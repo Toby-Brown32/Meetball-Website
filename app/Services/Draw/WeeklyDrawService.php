@@ -36,7 +36,7 @@ class WeeklyDrawService
 
         $result = $this->guaranteedPlayers->split($selectedPlayers);
 
-        $teams = $this->drawTeams->draw($result['drawn']);
+        $teams = $this->drawTeams->draw($result->get('drawn', collect()));
         $teams['reserves'] = $result['reserves'];
         $teams['guaranteed'] = $result['guaranteed'];
 

@@ -8,6 +8,7 @@ use Illuminate\Support\Facades\DB;
 class PlayerStatsService
 {
     /**
+     * @param  object{id: int}  $player
      * @return array<string, mixed>
      */
     public function forPlayer(object $player, ?int $seasonId = null): array
@@ -30,6 +31,7 @@ class PlayerStatsService
     }
 
     /**
+     * @param  object{id: int}  $player
      * @return array{0: Collection<int, \stdClass>, 1: Collection<int, \stdClass>}
      */
     public function matchStats(object $player, ?int $seasonId = null): array
@@ -56,6 +58,7 @@ class PlayerStatsService
     /**
      * @param  Collection<int, \stdClass>  $matchPlayers
      * @param  Collection<int, \stdClass>|array<int, \stdClass>  $matches
+     * @param  object{id: int}  $player
      * @return array<string, int|float>
      */
     public function aggregateStats(Collection $matchPlayers, Collection|array $matches, object $player, ?int $seasonId = null): array
@@ -174,6 +177,7 @@ class PlayerStatsService
     /**
      * @param  Collection<int, \stdClass>  $matchPlayers
      * @param  Collection<int, \stdClass>|array<int, \stdClass>  $matches
+     * @param  object{id: int}  $player
      * @return array{clean_sheets: int, hattricks: int, braces: int, player_of_match: int}
      */
     public function specialStats(Collection $matchPlayers, Collection|array $matches, object $player): array

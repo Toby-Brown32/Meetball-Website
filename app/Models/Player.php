@@ -5,8 +5,10 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 /**
+ * @property int $missed_games
  * @property bool $guaranteed Set by the weekly draw.
  * @property array<int, string> $guaranteed_reasons Set by the weekly draw.
  * @property string|null $guaranteed_reason Set by the weekly draw.
@@ -15,8 +17,10 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  */
 class Player extends BaseModel
 {
+    /** @use HasFactory<\Database\Factories\PlayerFactory> */
     use HasFactory;
 
+    /** @return BelongsToMany<FootballMatch, $this> */
     public function matches(): BelongsToMany
     {
         return $this->belongsToMany(FootballMatch::class, 'match_player', 'player_id', 'match_id')->withPivot([
@@ -30,12 +34,14 @@ class Player extends BaseModel
         ]);
     }
 
+    /** @return HasMany<FootballMatch, $this> */
     public function playerOfTheMatch(): HasMany
     {
         return $this->hasMany(FootballMatch::class, 'player_of_match_id');
     }
 
-    public function user()
+    /** @return HasOne<User, $this> */
+    public function user(): HasOne
     {
         return $this->hasOne(User::class);
     }
