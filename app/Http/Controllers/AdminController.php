@@ -3,6 +3,9 @@
 namespace App\Http\Controllers;
 
 use App\Actions\Matches\CreateMatchAction;
+use App\Actions\Matches\DeleteMatchAction;
+use App\Actions\Matches\StoreMatchPlayerStatsAction;
+use App\Actions\Matches\UpdateMatchAction;
 use App\Actions\Season\CreateSeasonAction;
 use App\Http\Requests\Admin\CreateSeasonRequest;
 use App\Http\Requests\Admin\StoreMatchPlayerStatsRequest;
@@ -104,64 +107,9 @@ class AdminController extends Controller
             return redirect()->back()->withErrors(new \Illuminate\Support\MessageBag($inputErrors))->withInput();
         }
 
-        $tickedPlayerOfMatchId = collect($selected)
-            ->first(fn ($playerId) => ! empty($players[$playerId]['player_of_match']));
-        $playerOfMatchId = $tickedPlayerOfMatchId ?? $match->player_of_match_id;
-
-        foreach ($selected as $playerId) {
-            $data = $players[$playerId] ?? [];
-            $played = ! empty($data['played']);
-            $reserve = ! empty($data['reserve']);
-            $wasMissedThisMatch = $this->wasMissedThisMatch($matchId, $playerId);
-            \DB::table('match_player')->updateOrInsert(
-                [
-                    'match_id' => $matchId,
-                    'player_id' => $playerId,
-                ],
-                [
-                    'team' => $data['team'] ?? null,
-                    'played' => $played,
-                    'reserve' => $reserve,
-                    'goals' => $data['goals'] ?? 0,
-                    'assists' => $data['assists'] ?? 0,
-                    'player_of_match' => $playerOfMatchId !== null && (int) $playerOfMatchId === (int) $playerId,
-                    'season_id' => $match->season_id,
-                    'created_at' => now(),
-                    'updated_at' => now(),
-                ]
-            );
-            $this->syncMissedGames($playerId, $wasMissedThisMatch, $reserve && ! $played);
-        }
-
-        if ($tickedPlayerOfMatchId !== null) {
-            $match->player_of_match_id = $tickedPlayerOfMatchId;
-            $match->save();
-            \DB::table('match_player')
-                ->where('match_id', $matchId)
-                ->where('player_id', '!=', $tickedPlayerOfMatchId)
-                ->update(['player_of_match' => false]);
-        }
+        StoreMatchPlayerStatsAction::run(match: $match, players: $players, selected: $selected);
 
         return redirect()->back()->with('success', 'Match player stats saved successfully');
-    }
-
-    private function wasMissedThisMatch(int $matchId, int $playerId): bool
-    {
-        return \DB::table('match_player')
-            ->where('match_id', $matchId)
-            ->where('player_id', $playerId)
-            ->where('reserve', 1)
-            ->where('played', 0)
-            ->exists();
-    }
-
-    private function syncMissedGames(int $playerId, bool $wasMissed, bool $isMissed): void
-    {
-        if ($isMissed && ! $wasMissed) {
-            Player::where('id', $playerId)->increment('missed_games');
-        } elseif ($wasMissed && ! $isMissed) {
-            Player::where('id', $playerId)->where('missed_games', '>', 0)->decrement('missed_games');
-        }
     }
 
     /**
@@ -290,61 +238,16 @@ class AdminController extends Controller
 
         $players = $validated['players'] ?? [];
         $selected = $validated['selected'] ?? [];
-        $playerOfMatchId = $validated['player_of_match_id'] ?? null;
 
-        if ($playerOfMatchId && ! in_array($playerOfMatchId, $selected)) {
-            $playerOfMatchId = null;
-        }
-
-        $match->salmon_goals = $validated['score']['salmon_goals'];
-        if ($validated['score']['opponent'] === 'Lemons') {
-            $match->lemon_goals = $validated['score']['opponent_goals'];
-            $match->bleu_goals = null;
-            $match->green_goals = null;
-        } elseif ($validated['score']['opponent'] === 'Greens') {
-            $match->green_goals = $validated['score']['opponent_goals'];
-            $match->bleu_goals = null;
-            $match->lemon_goals = null;
-        } else {
-            $match->bleu_goals = $validated['score']['opponent_goals'];
-            $match->lemon_goals = null;
-            $match->green_goals = null;
-        }
-        $match->player_of_match_id = $playerOfMatchId;
-        $match->save();
-
-        foreach ($selected as $playerId) {
-            $data = $players[$playerId] ?? [];
-            $played = ! empty($data['played']);
-            $reserve = ! empty($data['reserve']);
-            $wasMissedThisMatch = $this->wasMissedThisMatch($match->id, $playerId);
-
-            \DB::table('match_player')->updateOrInsert(
-                [
-                    'match_id' => $match->id,
-                    'player_id' => $playerId,
-                ],
-                [
-                    'team' => $data['team'] ?? null,
-                    'played' => $played,
-                    'reserve' => $reserve,
-                    'goals' => $data['goals'] ?? 0,
-                    'assists' => $data['assists'] ?? 0,
-                    'player_of_match' => $playerOfMatchId == $playerId,
-                    'season_id' => $match->season_id,
-                    'created_at' => now(),
-                    'updated_at' => now(),
-                ]
-            );
-
-            $this->syncMissedGames($playerId, $wasMissedThisMatch, $reserve && ! $played);
-        }
-
-        // Remove players not in selected
-        \DB::table('match_player')
-            ->where('match_id', $match->id)
-            ->whereNotIn('player_id', $selected)
-            ->delete();
+        UpdateMatchAction::run(
+            match: $match,
+            opponent: $validated['score']['opponent'],
+            salmonGoals: (int) $validated['score']['salmon_goals'],
+            opponentGoals: (int) $validated['score']['opponent_goals'],
+            playerOfMatchId: isset($validated['player_of_match_id']) ? (int) $validated['player_of_match_id'] : null,
+            players: $players,
+            selected: $selected,
+        );
 
         return redirect()->route('admin.matches.index')->with('success', 'Match updated successfully');
     }
@@ -356,8 +259,7 @@ class AdminController extends Controller
      */
     public function destroyMatch(FootballMatch $match)
     {
-        \DB::table('match_player')->where('match_id', $match->id)->delete();
-        $match->delete();
+        DeleteMatchAction::run(match: $match);
 
         return redirect()->route('admin.matches.index')->with('success', 'Match deleted successfully');
     }

@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Http\Controllers\AdminController;
 
+use App\Actions\Matches\UpdateMatchAction;
 use App\Models\FootballMatch;
 use App\Models\MatchPlayer;
 use App\Models\Player;
@@ -165,6 +166,24 @@ class UpdateMatchTest extends TestCase
         ]);
 
         $this->assertSame(0, MatchPlayer::where('match_id', $match->id)->count());
+    }
+
+    public function test_it_updates_the_match_with_the_update_match_action(): void
+    {
+        $this->actingAsAdministrator();
+        $match = FootballMatch::factory()->create();
+        $player = Player::factory()->create();
+        UpdateMatchAction::shouldRun()
+            ->once()
+            ->withArgs(fn (FootballMatch $given, string $opponent, int $salmonGoals, int $opponentGoals, ?int $playerOfMatchId, array $players, array $selected) => $given->is($match)
+                && [$opponent, $salmonGoals, $opponentGoals, $playerOfMatchId, $selected] === ['Greens', 2, 3, $player->id, [$player->id]]);
+
+        $this->put(route('admin.matches.update', $match), [
+            'score' => ['salmon_goals' => 2, 'opponent' => 'Greens', 'opponent_goals' => 3],
+            'player_of_match_id' => $player->id,
+            'players' => [$player->id => ['team' => 'Salmons', 'played' => 1]],
+            'selected' => [$player->id],
+        ])->assertRedirect(route('admin.matches.index'));
     }
 
     public function test_it_rejects_negative_or_non_numeric_goals_and_assists(): void

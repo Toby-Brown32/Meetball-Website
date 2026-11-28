@@ -3,29 +3,13 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
-use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-class MatchPlayer extends Model
+class MatchPlayer extends BaseModel
 {
     use HasFactory;
 
     protected $table = 'match_player';
-
-    /**
-     * @var list<string>
-     */
-    protected $fillable = [
-        'match_id',
-        'player_id',
-        'season_id',
-        'team',
-        'played',
-        'reserve',
-        'goals',
-        'assists',
-        'player_of_match',
-    ];
 
     /**
      * @var array<string, string>

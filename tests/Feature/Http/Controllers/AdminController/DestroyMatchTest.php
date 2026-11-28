@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Http\Controllers\AdminController;
 
+use App\Actions\Matches\DeleteMatchAction;
 use App\Models\FootballMatch;
 use App\Models\MatchPlayer;
 use App\Models\Player;
@@ -25,6 +26,15 @@ class DestroyMatchTest extends TestCase
         $this->assertDatabaseMissing('matches', ['id' => $match->id]);
         $this->assertDatabaseMissing('match_player', ['match_id' => $match->id]);
         $this->assertDatabaseHas('players', ['id' => $player->id]);
+    }
+
+    public function test_it_deletes_the_match_with_the_delete_match_action(): void
+    {
+        $this->actingAsAdministrator();
+        $match = FootballMatch::factory()->create();
+        DeleteMatchAction::shouldRun()->once()->withArgs(fn (FootballMatch $given) => $given->is($match));
+
+        $this->delete(route('admin.matches.destroy', $match))->assertRedirect(route('admin.matches.index'));
     }
 
     public function test_it_leaves_other_matches_and_their_appearances_alone(): void

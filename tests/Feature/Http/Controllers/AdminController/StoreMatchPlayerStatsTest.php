@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Http\Controllers\AdminController;
 
+use App\Actions\Matches\StoreMatchPlayerStatsAction;
 use App\Models\FootballMatch;
 use App\Models\MatchPlayer;
 use App\Models\Player;
@@ -88,6 +89,22 @@ class StoreMatchPlayerStatsTest extends TestCase
         $this->assertNull($row->team);
         $this->assertSame(0, $row->goals);
         $this->assertSame(0, $row->assists);
+    }
+
+    public function test_it_saves_the_stats_with_the_store_match_player_stats_action(): void
+    {
+        $this->actingAsAdministrator();
+        $match = FootballMatch::factory()->create();
+        $player = Player::factory()->create();
+        StoreMatchPlayerStatsAction::shouldRun()
+            ->once()
+            ->withArgs(fn (FootballMatch $given, array $players, array $selected) => $given->is($match) && $selected === [$player->id] && $players[$player->id]['team'] === 'Salmons');
+
+        $this->post(route('admin.stats_inputter.store'), [
+            'match_id' => $match->id,
+            'players' => [$player->id => ['team' => 'Salmons', 'played' => 1]],
+            'selected' => [$player->id],
+        ])->assertSessionHas('success');
     }
 
     public function test_it_validates_the_submitted_players_with_the_validation_service_and_redirects_back_with_its_errors(): void
