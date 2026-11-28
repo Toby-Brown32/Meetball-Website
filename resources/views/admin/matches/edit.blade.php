@@ -7,18 +7,12 @@
 @endpush
 
 @section('content')
-@if(session('success'))
-    <div class="mb-4 rounded-xl bg-green-500/15 px-4 py-3 text-green-200 ring-1 ring-green-400/30">
-        {{ session('success') }}
-    </div>
-@endif
+<x-flash />
 
 <div x-data="matchSheet({ players: @js($sheet['players']), score: @js($sheet['score']), potmId: @js($sheet['potmId']), opponents: ['Lemons', 'Les Bleus', 'Greens'] })" class="pb-32">
-    <div class="mb-6">
-        <a href="{{ route('admin.matches.index') }}" class="text-sm text-yellow-400 hover:text-yellow-300">&larr; All matches</a>
-        <h1 class="mt-1 text-3xl font-bold">Edit match</h1>
-        <p class="text-white/70"><x-date-value :date="$match->match_date" style="weekday-long-month" /> &middot; {{ $match->season?->name ?? 'No Season' }}</p>
-    </div>
+    <a href="{{ route('admin.matches.index') }}" class="text-sm font-semibold text-brand underline decoration-brand/40 underline-offset-4 hover:decoration-brand">&larr; All matches</a>
+    <x-page-heading title="Edit match" class="mt-4" />
+    <p class="-mt-4 mb-6 text-white/70 md:-mt-6"><x-date-value :date="$match->match_date" style="weekday-long-month" /> &middot; {{ $match->season?->name ?? 'No Season' }}</p>
 
     @if($errors->any())
         <div class="mb-4 rounded-xl bg-red-500/15 px-4 py-3 text-sm text-red-100 ring-1 ring-red-400/40">

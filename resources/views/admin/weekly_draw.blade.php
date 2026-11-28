@@ -7,21 +7,10 @@
 @endpush
 
 @section('content')
-@if(session('success'))
-	<div class="mb-4 rounded border border-green-400 bg-green-100 px-4 py-3 text-green-700">
-		{{ session('success') }}
-	</div>
-@endif
-@if(session('error'))
-	<div class="mb-4 rounded border border-red-400 bg-red-100 px-4 py-3 text-red-700">
-		{{ session('error') }}
-	</div>
-@endif
+<x-flash />
 
-<div class="mb-4">
-	<h2 class="text-2xl font-bold">Weekly Draw</h2>
-	<p class="text-white/70"><x-date-value :date="$nextGameDate" style="weekday-long-month" /></p>
-</div>
+<x-page-heading title="Weekly Draw" />
+<p class="-mt-4 mb-6 text-white/70 md:-mt-6"><x-date-value :date="$nextGameDate" style="weekday-long-month" /></p>
 
 <details class="mb-8 rounded-lg bg-white/10 p-4" @if(! $teams) open @endif>
 	<summary class="cursor-pointer font-semibold">{{ $teams ? 'Redraw the teams' : 'Select players' }}</summary>
