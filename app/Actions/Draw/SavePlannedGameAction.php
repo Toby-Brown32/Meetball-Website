@@ -18,12 +18,13 @@ class SavePlannedGameAction extends BaseAction
      * @param  list<int>  $salmons
      * @param  list<int>  $lemons
      * @param  list<int>  $reserves
+     * @param  array<int, list<string>>|null  $reasons
      *
      * @throws InvalidArgumentException
      * @throws LogicException
      * @throws Throwable
      */
-    public function handle(CarbonInterface $gameOn, array $salmons, array $lemons, array $reserves): PlannedGame
+    public function handle(CarbonInterface $gameOn, array $salmons, array $lemons, array $reserves, ?array $reasons = null): PlannedGame
     {
         $everyone = [...$salmons, ...$lemons, ...$reserves];
 
@@ -39,6 +40,8 @@ class SavePlannedGameAction extends BaseAction
             if ($game->isFinalised()) {
                 throw new LogicException('This game has already been finalised.');
             }
+
+            $kept = $reasons ?? ($game->exists ? $game->players()->pluck('reasons', 'player_id')->all() : []);
 
             $game->game_on = $gameOn->toImmutable();
             $game->save();
@@ -56,6 +59,7 @@ class SavePlannedGameAction extends BaseAction
                     $row->player_id = $playerId;
                     $row->slot = $slot;
                     $row->position = $position;
+                    $row->reasons = ($kept[$playerId] ?? []) === [] ? null : $kept[$playerId];
                     $row->save();
                 }
             }

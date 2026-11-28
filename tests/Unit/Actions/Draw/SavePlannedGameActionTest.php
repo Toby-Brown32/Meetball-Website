@@ -84,4 +84,35 @@ class SavePlannedGameActionTest extends TestCase
 
         $this->assertSame([$a], PlannedGamePlayer::pluck('player_id')->all());
     }
+
+    public function test_it_saves_the_reasons_a_player_was_guaranteed(): void
+    {
+        [$a, $b] = Player::factory()->count(2)->create()->pluck('id')->all();
+
+        SavePlannedGameAction::run(gameOn: CarbonImmutable::parse('2026-12-03'), salmons: [$a], lemons: [], reserves: [$b], reasons: [$a => ['Missed games (3)'], $b => []]);
+
+        $this->assertSame(['Missed games (3)'], PlannedGamePlayer::where('player_id', $a)->sole()->reasons);
+        $this->assertNull(PlannedGamePlayer::where('player_id', $b)->sole()->reasons);
+    }
+
+    public function test_it_keeps_the_saved_reasons_of_players_who_stay_when_none_are_given(): void
+    {
+        [$a, $b] = Player::factory()->count(2)->create()->pluck('id')->all();
+        SavePlannedGameAction::run(gameOn: CarbonImmutable::parse('2026-12-03'), salmons: [$a], lemons: [$b], reserves: [], reasons: [$a => ['Missed games (3)']]);
+
+        SavePlannedGameAction::run(gameOn: CarbonImmutable::parse('2026-12-03'), salmons: [$b], lemons: [$a], reserves: []);
+
+        $this->assertSame(['Missed games (3)'], PlannedGamePlayer::where('player_id', $a)->sole()->reasons);
+        $this->assertNull(PlannedGamePlayer::where('player_id', $b)->sole()->reasons);
+    }
+
+    public function test_it_replaces_the_saved_reasons_when_new_ones_are_given(): void
+    {
+        [$a] = Player::factory()->count(1)->create()->pluck('id')->all();
+        SavePlannedGameAction::run(gameOn: CarbonImmutable::parse('2026-12-03'), salmons: [$a], lemons: [], reserves: [], reasons: [$a => ['Missed games (3)']]);
+
+        SavePlannedGameAction::run(gameOn: CarbonImmutable::parse('2026-12-03'), salmons: [$a], lemons: [], reserves: [], reasons: []);
+
+        $this->assertNull(PlannedGamePlayer::sole()->reasons);
+    }
 }

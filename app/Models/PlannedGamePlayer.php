@@ -12,6 +12,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property int $player_id
  * @property DraftSlotEnum $slot
  * @property int $position
+ * @property list<string>|null $reasons
  */
 class PlannedGamePlayer extends BaseModel
 {
@@ -28,6 +29,7 @@ class PlannedGamePlayer extends BaseModel
             'player_id' => 'int',
             'slot' => DraftSlotEnum::class,
             'position' => 'int',
+            'reasons' => 'array',
             'created_at' => 'datetime',
             'updated_at' => 'datetime',
         ];

@@ -53,4 +53,37 @@ class PlannedGameServiceTest extends TestCase
 
         $this->assertSame([$zed->id, $amy->id], $out->pluck('id')->all());
     }
+
+    public function test_it_marks_the_guaranteed_players_and_reserve_overflow_from_the_saved_reasons(): void
+    {
+        $game = PlannedGame::factory()->create();
+        $guaranteed = Player::factory()->create();
+        $regular = Player::factory()->create();
+        $overflow = Player::factory()->create();
+        PlannedGamePlayer::factory()->for($game, 'plannedGame')->for($guaranteed)->salmons()->create(['reasons' => ['Missed games (2)']]);
+        PlannedGamePlayer::factory()->for($game, 'plannedGame')->for($regular)->lemons()->create();
+        PlannedGamePlayer::factory()->for($game, 'plannedGame')->for($overflow)->reserve()->create(['reasons' => ['Missed games (1)']]);
+
+        $lineup = app(PlannedGameService::class)->lineup($game);
+
+        $this->assertSame([$guaranteed->id], $lineup['guaranteed']->pluck('id')->all());
+        $this->assertSame(['Missed games (2)'], $lineup['A']['players']->first()->guaranteed_reasons);
+        $this->assertSame([], $lineup['B']['players']->first()->guaranteed_reasons);
+        $this->assertFalse($lineup['B']['players']->first()->guaranteed);
+        $this->assertTrue($lineup['reserves']->first()->is_reserve_overflow);
+        $this->assertFalse($lineup['A']['players']->first()->is_reserve_overflow);
+    }
+
+    public function test_it_lists_the_player_ids_in_the_lineup(): void
+    {
+        $game = PlannedGame::factory()->create();
+        $other = PlannedGame::factory()->create();
+        $first = Player::factory()->create();
+        $second = Player::factory()->create();
+        PlannedGamePlayer::factory()->for($game, 'plannedGame')->for($first)->salmons()->create(['position' => 0]);
+        PlannedGamePlayer::factory()->for($game, 'plannedGame')->for($second)->reserve()->create(['position' => 0]);
+        PlannedGamePlayer::factory()->for($other, 'plannedGame')->for(Player::factory()->create())->salmons()->create();
+
+        $this->assertEqualsCanonicalizing([$first->id, $second->id], app(PlannedGameService::class)->playerIds($game));
+    }
 }

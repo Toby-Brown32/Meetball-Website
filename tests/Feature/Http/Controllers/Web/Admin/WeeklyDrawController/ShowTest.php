@@ -3,6 +3,8 @@
 namespace Tests\Feature\Http\Controllers\Web\Admin\WeeklyDrawController;
 
 use App\Models\FootballMatch;
+use App\Models\PlannedGame;
+use App\Models\PlannedGamePlayer;
 use App\Models\Player;
 use App\Models\Season;
 use Illuminate\Support\Carbon;
@@ -57,5 +59,44 @@ class ShowTest extends TestCase
         $this->travelTo(Carbon::parse('2026-01-23'));
         $this->get(route('admin.weekly_draw'))
             ->assertViewHas('nextGameDate', fn ($date) => $date->toDateString() === '2026-01-29');
+    }
+
+    public function test_it_shows_the_saved_teams_with_players_out_of_the_lineup(): void
+    {
+        $this->actingAsAdministrator();
+        $this->travelTo(Carbon::parse('2026-01-21'));
+        $salmon = Player::factory()->create(['forename' => 'Sally', 'surname' => 'Salmon']);
+        $lemon = Player::factory()->create(['forename' => 'Leo', 'surname' => 'Lemon']);
+        $reserve = Player::factory()->create(['forename' => 'Rita', 'surname' => 'Reserve']);
+        $out = Player::factory()->create(['forename' => 'Olly', 'surname' => 'Out']);
+        $game = PlannedGame::factory()->create(['game_on' => '2026-01-22']);
+        PlannedGamePlayer::factory()->for($game, 'plannedGame')->for($salmon)->salmons()->create(['reasons' => ['Missed games (3)']]);
+        PlannedGamePlayer::factory()->for($game, 'plannedGame')->for($lemon)->lemons()->create();
+        PlannedGamePlayer::factory()->for($game, 'plannedGame')->for($reserve)->reserve()->create();
+
+        $this->get(route('admin.weekly_draw'))
+            ->assertOk()
+            ->assertViewHas('teams', fn ($teams) => $teams['A']['players']->pluck('id')->all() === [$salmon->id]
+                && $teams['B']['players']->pluck('id')->all() === [$lemon->id]
+                && $teams['reserves']->pluck('id')->all() === [$reserve->id]
+                && $teams['guaranteed']->pluck('id')->all() === [$salmon->id])
+            ->assertViewHas('outPlayers', fn ($players) => $players->pluck('id')->all() === [$out->id])
+            ->assertViewHas('selected', fn ($ids) => collect($ids)->sort()->values()->all() === collect([$salmon->id, $lemon->id, $reserve->id])->sort()->values()->all())
+            ->assertViewHas('weeklyDrawOutput', fn ($output) => str_contains($output, 'Sally Salmon') && str_contains($output, 'Res1: Rita Reserve'))
+            ->assertSeeText('Reserves (Drawn Order)')
+            ->assertSeeText('Out of the lineup')
+            ->assertSeeText('(Missed games (3))')
+            ->assertSeeText('Olly Out')
+            ->assertSeeText('Copy')
+            ->assertSeeText('Redraw Teams');
+    }
+
+    public function test_it_does_not_show_the_saved_teams_of_another_date(): void
+    {
+        $this->actingAsAdministrator();
+        $this->travelTo(Carbon::parse('2026-01-21'));
+        PlannedGame::factory()->create(['game_on' => '2026-01-29']);
+
+        $this->get(route('admin.weekly_draw'))->assertViewHas('teams', fn ($value) => $value === null);
     }
 }

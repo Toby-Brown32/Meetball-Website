@@ -16,17 +16,34 @@ class PlannedGameService
     }
 
     /**
-     * @return array{A: array{players: Collection<int, Player>, level: int|float}, B: array{players: Collection<int, Player>, level: int|float}, reserves: Collection<int, Player>}
+     * @return array{A: array{players: Collection<int, Player>, level: int|float}, B: array{players: Collection<int, Player>, level: int|float}, reserves: Collection<int, Player>, guaranteed: Collection<int, Player>}
      */
     public function lineup(PlannedGame $game): array
     {
         $rows = $game->players()->with('player')->get();
 
-        $inSlot = fn (DraftSlotEnum $slot): Collection => $rows
-            ->filter(fn ($row) => $row->slot === $slot)
-            ->map(fn ($row) => $row->player)
-            ->filter()
-            ->values();
+        $inSlot = function (DraftSlotEnum $slot) use ($rows): Collection {
+            $players = new Collection;
+
+            foreach ($rows as $row) {
+                $player = $row->player;
+
+                if ($row->slot !== $slot || $player === null) {
+                    continue;
+                }
+
+                $reasons = $row->reasons ?? [];
+                $isReserve = $slot === DraftSlotEnum::RESERVE;
+
+                $player->guaranteed_reasons = $reasons;
+                $player->guaranteed = ! $isReserve && $reasons !== [];
+                $player->is_reserve_overflow = $isReserve && $reasons !== [];
+
+                $players->push($player);
+            }
+
+            return $players;
+        };
 
         $salmons = $inSlot(DraftSlotEnum::SALMONS);
         $lemons = $inSlot(DraftSlotEnum::LEMONS);
@@ -35,7 +52,16 @@ class PlannedGameService
             'A' => ['players' => $salmons, 'level' => $salmons->sum('player_level')],
             'B' => ['players' => $lemons, 'level' => $lemons->sum('player_level')],
             'reserves' => $inSlot(DraftSlotEnum::RESERVE),
+            'guaranteed' => $salmons->concat($lemons)->filter(fn (Player $player) => $player->guaranteed)->values(),
         ];
+    }
+
+    /**
+     * @return list<int>
+     */
+    public function playerIds(PlannedGame $game): array
+    {
+        return array_values($game->players()->pluck('player_id')->map(fn ($id) => (int) $id)->all());
     }
 
     /**
