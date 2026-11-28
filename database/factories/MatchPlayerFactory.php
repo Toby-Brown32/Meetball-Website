@@ -28,4 +28,26 @@ class MatchPlayerFactory extends Factory
             'player_of_match' => $this->faker->boolean(10),
         ];
     }
+
+    public function played(): static
+    {
+        return $this->state([
+            'played' => true,
+            'reserve' => false,
+            'goals' => 0,
+            'assists' => 0,
+            'player_of_match' => false,
+        ]);
+    }
+
+    public function reserve(): static
+    {
+        return $this->state([
+            'played' => false,
+            'reserve' => true,
+            'goals' => 0,
+            'assists' => 0,
+            'player_of_match' => false,
+        ]);
+    }
 }

@@ -3,29 +3,21 @@
 namespace App\Models;
 
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
+use App\Enums\RoleEnum;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
-use App\Enums\RoleEnum;
 
+/**
+ * @property RoleEnum $role
+ */
 class User extends Authenticatable
 {
     /** @use HasFactory<\Database\Factories\UserFactory> */
     use HasFactory;
-    use Notifiable;
 
-    /**
-     * The attributes that are mass assignable.
-     *
-     * @var list<string>
-     */
-    protected $fillable = [
-        'name',
-        'email',
-        'password',
-        'player_id',
-        'role',
-    ];
+    use Notifiable;
 
     /**
      * The attributes that should be hidden for serialization.
@@ -51,7 +43,13 @@ class User extends Authenticatable
         ];
     }
 
-    public function player()
+    public function isAdmin(): bool
+    {
+        return RoleEnum::tryFrom((string) $this->getRawOriginal('role')) === RoleEnum::ADMIN;
+    }
+
+    /** @return BelongsTo<Player, $this> */
+    public function player(): BelongsTo
     {
         return $this->belongsTo(Player::class);
     }

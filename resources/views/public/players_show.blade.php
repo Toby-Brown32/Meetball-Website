@@ -3,12 +3,6 @@
 @section('title', $player->forename . ' ' . $player->surname)
 @section('content')
 
-@php
-    $half = ceil(count($statList) / 2);
-    $firstHalf = array_slice($statList, 0, $half);
-    $secondHalf = array_slice($statList, $half);
-@endphp
-
 
 <div class="w-full bg-gradient-to-br from-gray-900 via-gray-800 to-gray-700 rounded-2xl shadow-xl p-3 sm:p-4 mb-4 border border-gray-700">
     <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
@@ -26,14 +20,11 @@
         <div class="flex flex-col gap-3 sm:flex-row sm:items-end">
             <div class="flex flex-col gap-1">
                 <label for="season_id" class="font-semibold text-[#EAD63D] text-sm">Season</label>
-                <x-season-select :seasons="$seasons" :selected="$seasonId" id="season_id" name="season_id" />
+                <x-season-select :seasons="$seasons" :selected="$seasonId" />
             </div>
 
             <div class="flex flex-col gap-1">
                 <label for="comparePlayer" class="font-semibold text-[#EAD63D] text-sm">Compare</label>
-                @php
-                    $playerItems = collect($allPlayers)->filter(fn($p) => $p->id !== $player->id)->map(fn($p) => ['value' => (string) $p->id, 'label' => $p->forename . ' ' . $p->surname])->values();
-                @endphp
                 <x-dropdown name="comparePlayer" :items="$playerItems" :selected="request('comparePlayer')" :placeholder="'Compare player'" width="w-full sm:w-56" showScrollbar="true" />
             </div>
         </div>

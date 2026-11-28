@@ -12,12 +12,7 @@
                 </h3>
                 <form method="GET" action="{{ route('matches.index') }}" class="flex flex-wrap gap-2 items-center">
                     <label for="season_id" class="font-semibold mr-1 text-gray-300">Season:</label>
-                    <select name="season_id" id="season_id" onchange="this.form.submit()" class="bg-gray-800 text-white border border-gray-700 rounded-lg px-3 py-2 focus:ring-[#EAD63D] focus:border-[#EAD63D] transition-all">
-                        <option value="all" {{ ($selectedSeason ?? 'all') == 'all' ? 'selected' : '' }}>All Seasons</option>
-                        @foreach($seasons ?? [] as $season)
-                            <option value="{{ $season->id }}" {{ ($selectedSeason ?? 'all') == $season->id ? 'selected' : '' }}>{{ $season->name }}</option>
-                        @endforeach
-                    </select>
+                    <x-season-select :seasons="$seasons" :selected="$selectedSeason" />
                 </form>
             </div>
         </div>
@@ -37,7 +32,7 @@
                 >
                     <div class="flex-1">
                         <div class="text-slate-400 text-sm mb-4">
-                            {{ \Carbon\Carbon::parse($match->match_date)->format('l, M d, Y') }}
+                            <x-date-value :date="$match->match_date" />
                         </div>
 
                         <div class="inline-block bg-[#EAD63D]/15 text-[#EAD63D] text-xs font-bold px-3 py-1 rounded-full mb-4 uppercase tracking-wide border border-[#EAD63D]/30">

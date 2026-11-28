@@ -11,13 +11,8 @@
 <div class="bg-white/10 rounded-lg p-6">
 	<h1 class="text-2xl font-bold mb-4">Edit Match</h1>
 
-	@php
-		$currentOpponent = $match->green_goals !== null ? 'Greens' : ($match->lemon_goals !== null ? 'Lemons' : 'Les Bleus');
-		$currentOpponentGoals = $match->green_goals !== null ? $match->green_goals : ($match->lemon_goals !== null ? $match->lemon_goals : ($match->bleu_goals ?? 0));
-	@endphp
-
 	<div class="mb-6 text-gray-300">
-		<p><strong>Date:</strong> {{ \Carbon\Carbon::parse($match->match_date)->format('F d, Y') }}</p>
+		<p><strong>Date:</strong> <x-date-value :date="$match->match_date" style="long-month" /></p>
 		<p><strong>Season:</strong> {{ $match->season?->name ?? 'No Season' }}</p>
 		<p><strong>Score:</strong>
 			<span class="text-pink-600">Salmons {{ $match->salmon_goals ?? 0 }}</span>
@@ -107,10 +102,6 @@
 
 				<tbody>
 					@foreach($players as $player)
-						@php
-							$mp = $matchPlayers[$player->id] ?? null
-						@endphp
-
 						<tr>
 							<td class="px-2 py-1 text-center">
 								<input
@@ -118,7 +109,7 @@
 									name="selected[]"
 									value="{{ $player->id }}"
 									class="select-player-checkbox"
-									{{ $mp ? 'checked' : '' }}
+									{{ $player->appearance ? 'checked' : '' }}
 								>
 							</td>
 
@@ -135,19 +126,19 @@
 								>
 									<option value="">Team</option>
 
-									<option value="Les Bleus" {{ $mp?->team == 'Les Bleus' ? 'selected' : '' }}>
+									<option value="Les Bleus" {{ $player->appearance?->team == 'Les Bleus' ? 'selected' : '' }}>
 										Les Bleus
 									</option>
 
-									<option value="Salmons" {{ $mp?->team == 'Salmons' ? 'selected' : '' }}>
+									<option value="Salmons" {{ $player->appearance?->team == 'Salmons' ? 'selected' : '' }}>
 										Salmons
 									</option>
 
-									<option value="Lemons" {{ $mp?->team == 'Lemons' ? 'selected' : '' }}>
+									<option value="Lemons" {{ $player->appearance?->team == 'Lemons' ? 'selected' : '' }}>
 										Lemons
 									</option>
 
-									<option value="Greens" {{ $mp?->team == 'Greens' ? 'selected' : '' }}>
+									<option value="Greens" {{ $player->appearance?->team == 'Greens' ? 'selected' : '' }}>
 										Greens
 									</option>
 								</select>
@@ -159,7 +150,7 @@
 									name="players[{{ $player->id }}][played]"
 									value="1"
 									class="played-checkbox"
-									{{ $mp?->played ? 'checked' : '' }}
+									{{ $player->appearance?->played ? 'checked' : '' }}
 								>
 							</td>
 
@@ -169,7 +160,7 @@
 									name="players[{{ $player->id }}][reserve]"
 									value="1"
 									class="reserve-checkbox"
-									{{ $mp?->reserve ? 'checked' : '' }}
+									{{ $player->appearance?->reserve ? 'checked' : '' }}
 								>
 							</td>
 
@@ -179,7 +170,7 @@
 									name="players[{{ $player->id }}][goals]"
 									min="0"
 									class="border border-gray-700 rounded px-2 py-1 w-16 goals-input bg-gray-800 text-white"
-									value="{{ $mp?->goals ?? '' }}"
+									value="{{ $player->appearance?->goals ?? '' }}"
 								>
 							</td>
 
@@ -189,7 +180,7 @@
 									name="players[{{ $player->id }}][assists]"
 									min="0"
 									class="border border-gray-700 rounded px-2 py-1 w-16 assists-input bg-gray-800 text-white"
-									value="{{ $mp?->assists ?? '' }}"
+									value="{{ $player->appearance?->assists ?? '' }}"
 								>
 							</td>
 
@@ -199,7 +190,7 @@
 									name="player_of_match_id"
 									value="{{ $player->id }}"
 									class="motm-radio"
-									{{ (old('player_of_match_id', $match->player_of_match_id) == $player->id || (!$match->player_of_match_id && $mp?->player_of_match)) ? 'checked' : '' }}
+									{{ (old('player_of_match_id', $match->player_of_match_id) == $player->id || (!$match->player_of_match_id && $player->appearance?->player_of_match)) ? 'checked' : '' }}
 								>
 							</td>
 						</tr>

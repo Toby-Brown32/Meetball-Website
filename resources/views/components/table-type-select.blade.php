@@ -1,0 +1,1 @@
+<x-dropdown name="type" :items="$items" :selected="$selected" placeholder="Teams" :width="$width" show-all="true" />

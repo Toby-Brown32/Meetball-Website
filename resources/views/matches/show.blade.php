@@ -15,7 +15,7 @@
     <x-animated-section :delay="400" class="block bg-gradient-to-br from-gray-800 via-gray-700 to-gray-900 rounded-xl p-8 shadow-xl border border-gray-600">
         <div class="text-center mb-8">
             <div class="text-gray-400 text-sm mb-2">
-                {{ \Carbon\Carbon::parse($match->match_date)->format('l, F d, Y') }}
+                <x-date-value :date="$match->match_date" style="weekday-long-month" />
             </div>
             <div class="inline-block bg-[#EAD63D]/15 text-[#EAD63D] text-sm font-bold px-4 py-2 rounded-full mb-6 uppercase tracking-wide border border-[#EAD63D]/30">
                 {{ $match->season?->name ?? 'No Season' }}
@@ -59,11 +59,6 @@
                 </div>
             </div>
         @endif
-
-        @php
-            $goalScorers = $match->players->filter(function($player) { return $player->pivot->goals > 0; })->sortByDesc(function($player) { return $player->pivot->goals; });
-            $assistProviders = $match->players->filter(function($player) { return $player->pivot->assists > 0; })->sortByDesc(function($player) { return $player->pivot->assists; });
-        @endphp
 
         @if($goalScorers->count() > 0 || $assistProviders->count() > 0)
             <div class="mb-8">
@@ -115,11 +110,6 @@
                 </div>
             </div>
         @endif
-
-        @php
-            $playedPlayers = $match->players->filter(function($player) { return $player->pivot->played == 1; })->groupBy(function($player) { return $player->pivot->team; });
-            $reservePlayers = $match->players->filter(function($player) { return $player->pivot->reserve == 1; });
-        @endphp
 
         <div class="border-t border-gray-600 pt-6">
             <h3 class="text-xl font-bold text-white mb-4">
