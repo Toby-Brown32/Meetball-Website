@@ -2,11 +2,11 @@
 
 namespace Tests\Feature\Http\Controllers\AdminController;
 
-use App\Actions\Stats\ValidateMatchPlayerStatsAction;
 use App\Models\FootballMatch;
 use App\Models\MatchPlayer;
 use App\Models\Player;
 use App\Models\Season;
+use App\Services\Stats\MatchPlayerStatsValidationService;
 use Tests\TestCase;
 
 class StoreMatchPlayerStatsTest extends TestCase
@@ -90,12 +90,13 @@ class StoreMatchPlayerStatsTest extends TestCase
         $this->assertSame(0, $row->assists);
     }
 
-    public function test_it_validates_the_submitted_players_with_the_validate_action_and_redirects_back_with_its_errors(): void
+    public function test_it_validates_the_submitted_players_with_the_validation_service_and_redirects_back_with_its_errors(): void
     {
         $this->actingAsAdministrator();
         $match = FootballMatch::factory()->create();
         $player = Player::factory()->create();
-        ValidateMatchPlayerStatsAction::shouldRun()
+        $this->mock(MatchPlayerStatsValidationService::class)
+            ->shouldReceive('validate')
             ->once()
             ->withArgs(fn (array $players, array $selected) => $selected === [$player->id] && isset($players[$player->id]))
             ->andReturn([['players.'.$player->id.'.played' => 'Nope.'], false]);

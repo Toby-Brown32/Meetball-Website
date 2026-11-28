@@ -1,17 +1,15 @@
 <?php
 
-namespace App\Actions\Stats;
+namespace App\Services\Stats;
 
-use App\Actions\BaseAction;
-
-class ValidateMatchPlayerStatsAction extends BaseAction
+class MatchPlayerStatsValidationService
 {
     /**
      * @param  array<int|string, array<string, mixed>>  $players
      * @param  array<int, int|string>  $selected
      * @return array{0: array<string, string>, 1: bool}
      */
-    public function handle(array $players, array $selected): array
+    public function validate(array $players, array $selected): array
     {
         $inputErrors = [];
         foreach ($selected as $playerId) {

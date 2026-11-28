@@ -1,15 +1,15 @@
 <?php
 
-namespace Tests\Unit\Actions\Draw;
+namespace Tests\Unit\Services\Draw;
 
-use App\Actions\Draw\GetGuaranteedPlayers;
 use App\Models\FootballMatch;
 use App\Models\MatchPlayer;
 use App\Models\Player;
 use App\Models\Season;
+use App\Services\Draw\GuaranteedPlayersService;
 use Tests\TestCase;
 
-class GetGuaranteedPlayersTest extends TestCase
+class GuaranteedPlayersServiceTest extends TestCase
 {
     public function test_it_guarantees_andy_brown_when_he_is_selected(): void
     {
@@ -21,7 +21,7 @@ class GetGuaranteedPlayersTest extends TestCase
             MatchPlayer::factory()->played()->create(['match_id' => $match->id, 'player_id' => $player->id, 'season_id' => $season->id]);
         }
 
-        $result = (new GetGuaranteedPlayers)(Player::all());
+        $result = (new GuaranteedPlayersService)->split(Player::all());
 
         $this->assertSame([34], $result['guaranteed']->pluck('id')->all());
         $this->assertSame(['Andy Brown'], $result['guaranteed']->first()->guaranteed_reasons);
@@ -37,7 +37,7 @@ class GetGuaranteedPlayersTest extends TestCase
             MatchPlayer::factory()->played()->create(['match_id' => $match->id, 'player_id' => $player->id, 'season_id' => $season->id]);
         }
 
-        $result = (new GetGuaranteedPlayers)($selected);
+        $result = (new GuaranteedPlayersService)->split($selected);
 
         $this->assertSame([], $result['guaranteed']->pluck('id')->all());
         $this->assertCount(3, $result['drawn']);
@@ -56,7 +56,7 @@ class GetGuaranteedPlayersTest extends TestCase
             MatchPlayer::factory()->played()->create(['match_id' => $recent->id, 'player_id' => $player->id, 'season_id' => $season->id]);
         }
 
-        $result = (new GetGuaranteedPlayers)(Player::all());
+        $result = (new GuaranteedPlayersService)->split(Player::all());
 
         $this->assertSame([$recentWinner->id], $result['guaranteed']->pluck('id')->all());
         $this->assertSame(['Player of the Match'], $result['guaranteed']->first()->guaranteed_reasons);
@@ -72,7 +72,7 @@ class GetGuaranteedPlayersTest extends TestCase
             MatchPlayer::factory()->played()->create(['match_id' => $match->id, 'player_id' => $player->id, 'season_id' => $season->id]);
         }
 
-        $result = (new GetGuaranteedPlayers)($selected);
+        $result = (new GuaranteedPlayersService)->split($selected);
 
         $this->assertSame([], $result['guaranteed']->pluck('id')->all());
     }
@@ -87,7 +87,7 @@ class GetGuaranteedPlayersTest extends TestCase
             MatchPlayer::factory()->played()->create(['match_id' => $match->id, 'player_id' => $player->id, 'season_id' => $season->id]);
         }
 
-        $result = (new GetGuaranteedPlayers)(Player::all());
+        $result = (new GuaranteedPlayersService)->split(Player::all());
 
         $this->assertSame([$firstTimer->id], $result['guaranteed']->pluck('id')->all());
         $this->assertSame(['First timer'], $result['guaranteed']->first()->guaranteed_reasons);
@@ -106,7 +106,7 @@ class GetGuaranteedPlayersTest extends TestCase
         MatchPlayer::factory()->played()->create(['match_id' => $recent->id, 'player_id' => $formerReserve->id, 'season_id' => $season->id]);
         MatchPlayer::factory()->played()->create(['match_id' => $recent->id, 'player_id' => $regular->id, 'season_id' => $season->id]);
 
-        $result = (new GetGuaranteedPlayers)(Player::all());
+        $result = (new GuaranteedPlayersService)->split(Player::all());
 
         $this->assertSame([$recentReserve->id], $result['guaranteed']->pluck('id')->all());
         $this->assertSame(['Recent reserve'], $result['guaranteed']->first()->guaranteed_reasons);
@@ -123,7 +123,7 @@ class GetGuaranteedPlayersTest extends TestCase
             MatchPlayer::factory()->played()->create(['match_id' => $match->id, 'player_id' => $player->id, 'season_id' => $season->id]);
         }
 
-        $result = (new GetGuaranteedPlayers)(Player::all());
+        $result = (new GuaranteedPlayersService)->split(Player::all());
 
         $this->assertSame([$missedFive->id, $missedTwo->id], $result['guaranteed']->pluck('id')->all());
         $this->assertSame(['Missed games (5)'], $result['guaranteed']->first()->guaranteed_reasons);
@@ -147,7 +147,7 @@ class GetGuaranteedPlayersTest extends TestCase
         }
         MatchPlayer::factory()->reserve()->create(['match_id' => $recent->id, 'player_id' => $reserve->id, 'season_id' => $season->id]);
 
-        $result = (new GetGuaranteedPlayers)(Player::all());
+        $result = (new GuaranteedPlayersService)->split(Player::all());
 
         $this->assertSame(
             [$andy->id, $winner->id, $firstTimer->id, $reserve->id, $missed->id],
@@ -165,7 +165,7 @@ class GetGuaranteedPlayersTest extends TestCase
             MatchPlayer::factory()->played()->create(['match_id' => $match->id, 'player_id' => $player->id, 'season_id' => $season->id]);
         }
 
-        $result = (new GetGuaranteedPlayers)(Player::all());
+        $result = (new GuaranteedPlayersService)->split(Player::all());
 
         $this->assertSame([$winnerWhoMissedGames->id, $missedMore->id], $result['guaranteed']->pluck('id')->all());
         $this->assertSame(
@@ -184,7 +184,7 @@ class GetGuaranteedPlayersTest extends TestCase
             MatchPlayer::factory()->played()->create(['match_id' => $match->id, 'player_id' => $player->id, 'season_id' => $season->id]);
         }
 
-        $result = (new GetGuaranteedPlayers)(Player::all());
+        $result = (new GuaranteedPlayersService)->split(Player::all());
 
         $this->assertCount(16, $result['drawn']);
         $this->assertCount(16, $result['guaranteed']);
@@ -201,7 +201,7 @@ class GetGuaranteedPlayersTest extends TestCase
             MatchPlayer::factory()->played()->create(['match_id' => $match->id, 'player_id' => $player->id, 'season_id' => $season->id]);
         }
 
-        $result = (new GetGuaranteedPlayers)(Player::all());
+        $result = (new GuaranteedPlayersService)->split(Player::all());
 
         $this->assertCount(1, $result['reserves']);
         $this->assertSame(1, $result['reserves']->first()->missed_games);
@@ -217,7 +217,7 @@ class GetGuaranteedPlayersTest extends TestCase
             MatchPlayer::factory()->played()->create(['match_id' => $match->id, 'player_id' => $player->id, 'season_id' => $season->id]);
         }
 
-        $result = (new GetGuaranteedPlayers)(Player::all());
+        $result = (new GuaranteedPlayersService)->split(Player::all());
 
         $this->assertCount(16, $result['drawn']);
         $this->assertCount(4, $result['reserves']);
@@ -236,7 +236,7 @@ class GetGuaranteedPlayersTest extends TestCase
             MatchPlayer::factory()->played()->create(['match_id' => $match->id, 'player_id' => $player->id, 'season_id' => $season->id]);
         }
 
-        $result = (new GetGuaranteedPlayers)(Player::all());
+        $result = (new GuaranteedPlayersService)->split(Player::all());
 
         $this->assertCount(10, $result['drawn']);
         $this->assertCount(0, $result['reserves']);
@@ -247,7 +247,7 @@ class GetGuaranteedPlayersTest extends TestCase
     {
         $players = Player::factory()->count(20)->create();
 
-        $result = (new GetGuaranteedPlayers)($players);
+        $result = (new GuaranteedPlayersService)->split($players);
 
         $allIds = $result['drawn']->pluck('id')->merge($result['reserves']->pluck('id'));
         $this->assertCount(0, $result['drawn']->pluck('id')->duplicates());
@@ -256,7 +256,7 @@ class GetGuaranteedPlayersTest extends TestCase
 
     public function test_it_returns_empty_results_for_no_players(): void
     {
-        $result = (new GetGuaranteedPlayers)(Player::all());
+        $result = (new GuaranteedPlayersService)->split(Player::all());
 
         $this->assertCount(0, $result['drawn']);
         $this->assertCount(0, $result['reserves']);

@@ -1,15 +1,15 @@
 <?php
 
-namespace App\Actions\Draw;
+namespace App\Services\Draw;
 
 use Carbon\CarbonInterface;
 
-class FormatWeeklyDrawOutput
+class WeeklyDrawOutputService
 {
     /**
-     * @param array $teams Expected keys: A.players, B.players, reserves
+     * @param  array<string, mixed>  $teams  Expected keys: A.players, B.players, reserves
      */
-    public function __invoke(array $teams, CarbonInterface $nextGameDate): string
+    public function format(array $teams, CarbonInterface $nextGameDate): string
     {
         $outputDate = $nextGameDate->format('l jS F Y');
 
@@ -35,7 +35,7 @@ class FormatWeeklyDrawOutput
 
         $lines[] = '';
         foreach ($reserves as $i => $player) {
-            $lines[] = 'Res' . ($i + 1) . ': ' . trim("{$player->forename} {$player->surname}");
+            $lines[] = 'Res'.($i + 1).': '.trim("{$player->forename} {$player->surname}");
         }
 
         $lines[] = '';

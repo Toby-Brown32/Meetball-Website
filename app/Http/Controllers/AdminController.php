@@ -2,10 +2,6 @@
 
 namespace App\Http\Controllers;
 
-use App\Actions\Draw\DrawTeams;
-use App\Actions\Draw\FormatWeeklyDrawOutput;
-use App\Actions\Draw\GetGuaranteedPlayers;
-use App\Actions\Stats\ValidateMatchPlayerStatsAction;
 use App\Http\Requests\Admin\CreateSeasonRequest;
 use App\Http\Requests\Admin\StoreMatchPlayerStatsRequest;
 use App\Http\Requests\Admin\StoreMatchRequest;
@@ -13,8 +9,13 @@ use App\Http\Requests\Admin\StorePlayerRequest;
 use App\Models\FootballMatch;
 use App\Models\Player;
 use App\Models\Season;
+use App\Services\Draw\DrawTeamsService;
+use App\Services\Draw\GuaranteedPlayersService;
+use App\Services\Draw\WeeklyDrawOutputService;
+use App\Services\Stats\MatchPlayerStatsValidationService;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 
 /**
  * Controller for admin functionalities.
@@ -26,8 +27,12 @@ class AdminController extends Controller
      *
      * @return \Illuminate\View\View
      */
-    public function weeklyDraw(Request $request)
-    {
+    public function weeklyDraw(
+        Request $request,
+        GuaranteedPlayersService $guaranteedPlayers,
+        DrawTeamsService $drawTeams,
+        WeeklyDrawOutputService $weeklyDrawOutputService,
+    ) {
         $players = \App\Models\Player::orderBy('surname')->orderBy('forename')->get();
         $teams = null;
         $weeklyDrawOutput = null;
@@ -43,34 +48,24 @@ class AdminController extends Controller
             $selectedPlayers = $players->whereIn('id', $selected)->values();
             $offset = $redraw ? rand(0, $selectedPlayers->count() - 1) : 0;
             $selectedPlayers = $selectedPlayers->slice($offset)->concat($selectedPlayers->slice(0, $offset))->values();
-            $teams = $this->drawBalancedTeams($selectedPlayers);
-
-            $formatWeeklyDrawOutput = new FormatWeeklyDrawOutput;
-            $weeklyDrawOutput = $formatWeeklyDrawOutput($teams, $nextGameDate);
+            $teams = $this->drawBalancedTeams($selectedPlayers, $guaranteedPlayers, $drawTeams);
+            $weeklyDrawOutput = $weeklyDrawOutputService->format($teams, $nextGameDate);
         }
 
         return view('admin.weekly_draw', compact('players', 'teams', 'selected', 'nextGameDate', 'weeklyDrawOutput'));
     }
 
     /**
-     * Draw balanced teams from selected players.
-     *
-     * @param  \Illuminate\Support\Collection  $players
-     * @return array
+     * @param  Collection<int, Player>  $players
+     * @return array<string, mixed>
      */
-    private function drawBalancedTeams($players)
+    private function drawBalancedTeams(Collection $players, GuaranteedPlayersService $guaranteedPlayers, DrawTeamsService $drawTeams): array
     {
-        $getGuaranteed = new GetGuaranteedPlayers;
-        $drawTeams = new DrawTeams;
+        $result = $guaranteedPlayers->split($players);
 
-        $result = $getGuaranteed($players);
-        $drawn = $result['drawn'];
-        $reserves = $result['reserves'];
-        $guaranteed = $result['guaranteed'];
-
-        $teams = $drawTeams($drawn);
-        $teams['reserves'] = $reserves;
-        $teams['guaranteed'] = $guaranteed;
+        $teams = $drawTeams->draw($result['drawn']);
+        $teams['reserves'] = $result['reserves'];
+        $teams['guaranteed'] = $result['guaranteed'];
 
         return $teams;
     }
@@ -93,7 +88,7 @@ class AdminController extends Controller
      *
      * @return \Illuminate\Http\RedirectResponse
      */
-    public function storeMatchPlayerStats(StoreMatchPlayerStatsRequest $request)
+    public function storeMatchPlayerStats(StoreMatchPlayerStatsRequest $request, MatchPlayerStatsValidationService $statsValidation)
     {
         $validated = $request->validated();
 
@@ -103,7 +98,7 @@ class AdminController extends Controller
 
         $match = FootballMatch::find($matchId);
 
-        [$inputErrors, $valid] = ValidateMatchPlayerStatsAction::run(players: $players, selected: $selected);
+        [$inputErrors, $valid] = $statsValidation->validate(players: $players, selected: $selected);
         if (! $valid) {
             return redirect()->back()->withErrors(new \Illuminate\Support\MessageBag($inputErrors))->withInput();
         }

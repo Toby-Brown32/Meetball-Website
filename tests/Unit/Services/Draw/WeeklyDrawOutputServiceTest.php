@@ -1,13 +1,13 @@
 <?php
 
-namespace Tests\Unit\Actions\Draw;
+namespace Tests\Unit\Services\Draw;
 
-use App\Actions\Draw\FormatWeeklyDrawOutput;
 use App\Models\Player;
+use App\Services\Draw\WeeklyDrawOutputService;
 use Carbon\Carbon;
 use Tests\TestCase;
 
-class FormatWeeklyDrawOutputTest extends TestCase
+class WeeklyDrawOutputServiceTest extends TestCase
 {
     public function test_it_formats_teams_and_reserves(): void
     {
@@ -23,7 +23,7 @@ class FormatWeeklyDrawOutputTest extends TestCase
             ],
         ];
 
-        $output = (new FormatWeeklyDrawOutput)($teams, Carbon::parse('2026-01-22'));
+        $output = (new WeeklyDrawOutputService)->format($teams, Carbon::parse('2026-01-22'));
 
         $expected = implode("\n", [
             'Teams for Thursday 22nd January 2026:',
@@ -51,7 +51,7 @@ class FormatWeeklyDrawOutputTest extends TestCase
             'reserves' => [],
         ];
 
-        $output = (new FormatWeeklyDrawOutput)($teams, Carbon::parse('2026-02-05'));
+        $output = (new WeeklyDrawOutputService)->format($teams, Carbon::parse('2026-02-05'));
 
         $this->assertStringContainsString('Teams for Thursday 5th February 2026:', $output);
         $this->assertStringContainsString("Salmon's 🍣\nLuke B", $output);
@@ -62,7 +62,7 @@ class FormatWeeklyDrawOutputTest extends TestCase
 
     public function test_it_tolerates_missing_team_and_reserve_keys(): void
     {
-        $output = (new FormatWeeklyDrawOutput)([], Carbon::parse('2026-01-22'));
+        $output = (new WeeklyDrawOutputService)->format([], Carbon::parse('2026-01-22'));
 
         $expected = implode("\n", [
             'Teams for Thursday 22nd January 2026:',
@@ -84,7 +84,7 @@ class FormatWeeklyDrawOutputTest extends TestCase
             'reserves' => [(object) ['forename' => '', 'surname' => 'Cher']],
         ];
 
-        $output = (new FormatWeeklyDrawOutput)($teams, Carbon::parse('2026-01-22'));
+        $output = (new WeeklyDrawOutputService)->format($teams, Carbon::parse('2026-01-22'));
 
         $this->assertStringContainsString("Salmon's 🍣\nPele\n", $output);
         $this->assertStringContainsString('Res1: Cher', $output);
@@ -92,10 +92,10 @@ class FormatWeeklyDrawOutputTest extends TestCase
 
     public function test_it_uses_the_correct_ordinal_suffix_for_the_date(): void
     {
-        $first = (new FormatWeeklyDrawOutput)([], Carbon::parse('2026-01-01'));
-        $second = (new FormatWeeklyDrawOutput)([], Carbon::parse('2026-01-02'));
-        $third = (new FormatWeeklyDrawOutput)([], Carbon::parse('2026-01-03'));
-        $eleventh = (new FormatWeeklyDrawOutput)([], Carbon::parse('2026-01-11'));
+        $first = (new WeeklyDrawOutputService)->format([], Carbon::parse('2026-01-01'));
+        $second = (new WeeklyDrawOutputService)->format([], Carbon::parse('2026-01-02'));
+        $third = (new WeeklyDrawOutputService)->format([], Carbon::parse('2026-01-03'));
+        $eleventh = (new WeeklyDrawOutputService)->format([], Carbon::parse('2026-01-11'));
 
         $this->assertStringStartsWith('Teams for Thursday 1st January 2026:', $first);
         $this->assertStringStartsWith('Teams for Friday 2nd January 2026:', $second);
@@ -111,7 +111,7 @@ class FormatWeeklyDrawOutputTest extends TestCase
             'reserves' => [],
         ];
 
-        $output = (new FormatWeeklyDrawOutput)($teams, Carbon::parse('2026-01-22'));
+        $output = (new WeeklyDrawOutputService)->format($teams, Carbon::parse('2026-01-22'));
 
         $this->assertStringContainsString("Salmon's 🍣\nAda Lovelace", $output);
     }
