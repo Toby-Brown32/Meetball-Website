@@ -2,25 +2,15 @@
 
 namespace App\Models;
 
-use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
-use App\Models\FootballMatch;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
-class Season extends Model
+class Season extends BaseModel
 {
     use HasFactory;
 
     /**
-     * The attributes that are mass assignable.
-     *
-        * @var list<string>
-     */
-    protected $fillable = ['name', 'start_date', 'end_date'];
-
-    /**
      * Get the matches for the season.
-     * @return HasMany
      */
     public function matches(): HasMany
     {

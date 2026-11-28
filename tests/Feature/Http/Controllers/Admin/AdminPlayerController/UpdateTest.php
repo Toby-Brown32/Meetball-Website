@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Http\Controllers\Admin\AdminPlayerController;
 
+use App\Actions\Player\UpdatePlayerAction;
 use App\Models\Player;
 use Illuminate\Support\Str;
 use Tests\TestCase;
@@ -115,5 +116,18 @@ class UpdateTest extends TestCase
         $this->actingAsAdministrator();
 
         $this->put(route('admin.players.update', 999999), ['forename' => 'A', 'surname' => 'B', 'nickname' => '', 'player_level' => 3])->assertNotFound();
+    }
+
+    public function test_it_updates_the_player_with_the_update_player_action(): void
+    {
+        $this->actingAsAdministrator();
+        $player = Player::factory()->create(['missed_games' => 3]);
+        UpdatePlayerAction::shouldRun()
+            ->once()
+            ->withArgs(fn (Player $given, string $forename, string $surname, ?string $nickname, int $playerLevel, int $missedGames) => $given->is($player) && [$forename, $surname, $nickname, $playerLevel, $missedGames] === ['New', 'Name', null, 5, 3])
+            ->andReturn($player);
+
+        $this->put(route('admin.players.update', $player), ['forename' => 'New', 'surname' => 'Name', 'nickname' => '', 'player_level' => 5])
+            ->assertRedirect(route('admin.players.index'));
     }
 }

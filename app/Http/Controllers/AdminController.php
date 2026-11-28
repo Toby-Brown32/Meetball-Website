@@ -2,10 +2,11 @@
 
 namespace App\Http\Controllers;
 
+use App\Actions\Matches\CreateMatchAction;
+use App\Actions\Season\CreateSeasonAction;
 use App\Http\Requests\Admin\CreateSeasonRequest;
 use App\Http\Requests\Admin\StoreMatchPlayerStatsRequest;
 use App\Http\Requests\Admin\StoreMatchRequest;
-use App\Http\Requests\Admin\StorePlayerRequest;
 use App\Models\FootballMatch;
 use App\Models\Player;
 use App\Models\Season;
@@ -164,32 +165,6 @@ class AdminController extends Controller
     }
 
     /**
-     * Show the add players page.
-     *
-     * @return \Illuminate\View\View
-     */
-    public function addPlayers()
-    {
-        return view('admin.add_players');
-    }
-
-    /**
-     * Store a new player.
-     *
-     * @return \Illuminate\Http\RedirectResponse
-     */
-    public function storePlayer(StorePlayerRequest $request)
-    {
-        $validated = $request->validated();
-
-        $validated['nickname'] = $validated['nickname'] ?: null;
-
-        Player::create($validated);
-
-        return redirect()->back()->with('success', 'Player added successfully');
-    }
-
-    /**
      * Show the new season page.
      *
      * @return \Illuminate\View\View
@@ -208,7 +183,11 @@ class AdminController extends Controller
     {
         $validated = $request->validated();
 
-        Season::create($validated);
+        CreateSeasonAction::run(
+            name: $validated['name'],
+            startDate: $validated['start_date'],
+            endDate: $validated['end_date'],
+        );
 
         return redirect()->back()->with('success', 'Season created successfully');
     }
@@ -235,7 +214,17 @@ class AdminController extends Controller
     {
         $validated = $request->validated();
 
-        FootballMatch::create($validated);
+        $nullableInt = fn (string $key): ?int => isset($validated[$key]) ? (int) $validated[$key] : null;
+
+        CreateMatchAction::run(
+            seasonId: (int) $validated['season_id'],
+            matchDate: $validated['match_date'],
+            salmonGoals: $nullableInt('salmon_goals'),
+            bleuGoals: $nullableInt('bleu_goals'),
+            lemonGoals: $nullableInt('lemon_goals'),
+            greenGoals: $nullableInt('green_goals'),
+            playerOfMatchId: $nullableInt('player_of_match_id'),
+        );
 
         return redirect()->back()->with('success', 'Match added successfully');
     }

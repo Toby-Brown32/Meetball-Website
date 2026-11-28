@@ -2,28 +2,15 @@
 
 namespace App\Models;
 
-use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
-use Illuminate\Database\Eloquent\Relations\HasMany;
-use Illuminate\Database\Eloquent\Factories\HasFactory;
-use App\Models\Season;
-use App\Models\Player;
 
-class FootballMatch extends Model
+class FootballMatch extends BaseModel
 {
     use HasFactory;
 
     protected $table = 'matches';
-    protected $fillable = [
-        'season_id',
-        'match_date',
-        'salmon_goals',
-        'bleu_goals',
-        'lemon_goals',
-        'green_goals',
-        'player_of_match_id'
-    ];
 
     public function season(): BelongsTo
     {
@@ -39,7 +26,7 @@ class FootballMatch extends Model
             'goals',
             'assists',
             'player_of_match',
-            'season_id'
+            'season_id',
         ]);
     }
 

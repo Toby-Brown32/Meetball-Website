@@ -3,7 +3,6 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
-use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
@@ -13,11 +12,9 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property string|null $guaranteed_reason Set by the weekly draw.
  * @property bool $is_reserve_overflow Set by the weekly draw.
  */
-class Player extends Model
+class Player extends BaseModel
 {
     use HasFactory;
-
-    protected $fillable = ['forename', 'surname', 'nickname', 'player_level', 'missed_games'];
 
     public function matches(): BelongsToMany
     {

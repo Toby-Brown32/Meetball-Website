@@ -2,9 +2,11 @@
 
 namespace Tests\Feature\Http\Controllers\Admin\AdminPlayerController;
 
+use App\Actions\Player\DeletePlayerAction;
 use App\Models\FootballMatch;
 use App\Models\MatchPlayer;
 use App\Models\Player;
+use App\Models\Season;
 use Tests\TestCase;
 
 class DestroyTest extends TestCase
@@ -56,5 +58,26 @@ class DestroyTest extends TestCase
         $this->actingAsAdministrator();
 
         $this->delete(route('admin.players.destroy', 999999))->assertNotFound();
+    }
+
+    public function test_it_deletes_a_player_without_history_with_the_delete_player_action(): void
+    {
+        $this->actingAsAdministrator();
+        $player = Player::factory()->create();
+        DeletePlayerAction::shouldRun()->once()->withArgs(fn (Player $given) => $given->is($player));
+
+        $this->delete(route('admin.players.destroy', $player))->assertRedirect(route('admin.players.index'));
+    }
+
+    public function test_it_does_not_run_the_delete_player_action_for_a_player_with_match_history(): void
+    {
+        $this->actingAsAdministrator();
+        $season = Season::factory()->create();
+        $match = FootballMatch::factory()->for($season)->create();
+        $player = Player::factory()->create();
+        MatchPlayer::factory()->played()->for($match, 'match')->for($season)->for($player)->create();
+        DeletePlayerAction::shouldRun()->never();
+
+        $this->delete(route('admin.players.destroy', $player))->assertSessionHas('error');
     }
 }

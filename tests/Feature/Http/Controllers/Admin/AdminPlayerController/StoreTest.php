@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Http\Controllers\Admin\AdminPlayerController;
 
+use App\Actions\Player\CreatePlayerAction;
 use App\Models\Player;
 use Illuminate\Support\Str;
 use Tests\TestCase;
@@ -114,5 +115,17 @@ class StoreTest extends TestCase
             ->assertSessionHasInput('forename', 'Jane');
 
         $this->assertDatabaseMissing('players', ['forename' => 'Jane']);
+    }
+
+    public function test_it_creates_the_player_with_the_create_player_action(): void
+    {
+        $this->actingAsAdministrator();
+        CreatePlayerAction::shouldRun()
+            ->once()
+            ->withArgs(fn (string $forename, string $surname, ?string $nickname, int $playerLevel, int $missedGames) => [$forename, $surname, $nickname, $playerLevel, $missedGames] === ['Jane', 'Doe', null, 4, 2])
+            ->andReturn(Player::factory()->make());
+
+        $this->post(route('admin.players.store'), ['forename' => 'Jane', 'surname' => 'Doe', 'nickname' => '', 'player_level' => 4, 'missed_games' => 2])
+            ->assertRedirect(route('admin.players.index'));
     }
 }

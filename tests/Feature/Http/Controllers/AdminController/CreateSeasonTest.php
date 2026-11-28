@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Http\Controllers\AdminController;
 
+use App\Actions\Season\CreateSeasonAction;
 use App\Models\Season;
 use Illuminate\Support\Str;
 use Tests\TestCase;
@@ -80,5 +81,17 @@ class CreateSeasonTest extends TestCase
             ->post(route('admin.new_season.create'), ['name' => 'Half Done', 'start_date' => '2026-01-01'])
             ->assertRedirect(route('admin.new_season'))
             ->assertSessionHasInput('name', 'Half Done');
+    }
+
+    public function test_it_creates_the_season_with_the_create_season_action(): void
+    {
+        $this->actingAsAdministrator();
+        CreateSeasonAction::shouldRun()
+            ->once()
+            ->withArgs(fn (string $name, string $startDate, string $endDate) => [$name, $startDate, $endDate] === ['Spring', '2026-03-01', '2026-06-01'])
+            ->andReturn(Season::factory()->make());
+
+        $this->post(route('admin.new_season.create'), ['name' => 'Spring', 'start_date' => '2026-03-01', 'end_date' => '2026-06-01'])
+            ->assertRedirect();
     }
 }

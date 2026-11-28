@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Http\Controllers\AdminController;
 
+use App\Actions\Matches\CreateMatchAction;
 use App\Models\FootballMatch;
 use App\Models\Player;
 use App\Models\Season;
@@ -132,5 +133,26 @@ class StoreMatchTest extends TestCase
             ->post(route('admin.match_played.store'), ['salmon_goals' => 4])
             ->assertRedirect(route('admin.match_played'))
             ->assertSessionHasInput('salmon_goals', 4);
+    }
+
+    public function test_it_creates_the_match_with_the_create_match_action(): void
+    {
+        $this->actingAsAdministrator();
+        $season = Season::factory()->create();
+        $player = Player::factory()->create();
+        CreateMatchAction::shouldRun()
+            ->once()
+            ->withArgs(fn (int $seasonId, string $matchDate, ?int $salmonGoals, ?int $bleuGoals, ?int $lemonGoals, ?int $greenGoals, ?int $playerOfMatchId) => [$seasonId, $matchDate, $salmonGoals, $bleuGoals, $lemonGoals, $greenGoals, $playerOfMatchId] === [$season->id, '2026-01-10', 3, 0, null, null, $player->id])
+            ->andReturn(FootballMatch::factory()->make());
+
+        $this->post(route('admin.match_played.store'), [
+            'season_id' => $season->id,
+            'match_date' => '2026-01-10',
+            'salmon_goals' => 3,
+            'bleu_goals' => 0,
+            'lemon_goals' => '',
+            'green_goals' => '',
+            'player_of_match_id' => $player->id,
+        ])->assertRedirect();
     }
 }

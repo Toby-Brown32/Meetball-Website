@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Http\Controllers\Admin\AdminPlayerController;
 
+use App\Actions\Player\ResetMissedGamesAction;
 use App\Models\Player;
 use Tests\TestCase;
 
@@ -34,6 +35,14 @@ class ResetMissedTest extends TestCase
     public function test_it_succeeds_when_there_are_no_players(): void
     {
         $this->actingAsAdministrator();
+
+        $this->post(route('admin.players.reset_missed'))->assertRedirect(route('admin.players.index'));
+    }
+
+    public function test_it_resets_missed_games_with_the_reset_missed_games_action(): void
+    {
+        $this->actingAsAdministrator();
+        ResetMissedGamesAction::shouldRun()->once();
 
         $this->post(route('admin.players.reset_missed'))->assertRedirect(route('admin.players.index'));
     }

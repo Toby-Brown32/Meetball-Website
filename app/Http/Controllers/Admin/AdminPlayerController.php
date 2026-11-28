@@ -2,13 +2,17 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Actions\Player\CreatePlayerAction;
+use App\Actions\Player\DeletePlayerAction;
+use App\Actions\Player\ResetMissedGamesAction;
+use App\Actions\Player\UpdatePlayerAction;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\StorePlayerRequest;
 use App\Http\Requests\Admin\UpdatePlayerRequest;
 use App\Models\Player;
 use Illuminate\Http\RedirectResponse;
-use Illuminate\View\View;
 use Illuminate\Http\Request;
+use Illuminate\View\View;
 
 class AdminPlayerController extends Controller
 {
@@ -33,7 +37,13 @@ class AdminPlayerController extends Controller
         $validated['nickname'] = $validated['nickname'] ?: null;
         $validated['missed_games'] = isset($validated['missed_games']) ? (int) $validated['missed_games'] : 0;
 
-        Player::create($validated);
+        CreatePlayerAction::run(
+            forename: $validated['forename'],
+            surname: $validated['surname'],
+            nickname: $validated['nickname'],
+            playerLevel: (int) $validated['player_level'],
+            missedGames: $validated['missed_games'],
+        );
 
         return redirect()->route('admin.players.index')->with('success', 'Player added successfully');
     }
@@ -49,7 +59,14 @@ class AdminPlayerController extends Controller
         $validated['nickname'] = $validated['nickname'] ?: null;
         $validated['missed_games'] = isset($validated['missed_games']) ? (int) $validated['missed_games'] : $player->missed_games;
 
-        $player->update($validated);
+        UpdatePlayerAction::run(
+            player: $player,
+            forename: $validated['forename'],
+            surname: $validated['surname'],
+            nickname: $validated['nickname'],
+            playerLevel: (int) $validated['player_level'],
+            missedGames: $validated['missed_games'],
+        );
 
         return redirect()->route('admin.players.index')->with('success', 'Player updated successfully');
     }
@@ -60,14 +77,14 @@ class AdminPlayerController extends Controller
             return redirect()->back()->with('error', 'Cannot delete a player with match history.');
         }
 
-        $player->delete();
+        DeletePlayerAction::run(player: $player);
 
         return redirect()->route('admin.players.index')->with('success', 'Player deleted successfully');
     }
 
     public function resetMissed(Request $request): RedirectResponse
     {
-        Player::query()->update(['missed_games' => 0]);
+        ResetMissedGamesAction::run();
 
         return redirect()->route('admin.players.index')->with('success', 'Missed games reset to 0 for all players');
     }
