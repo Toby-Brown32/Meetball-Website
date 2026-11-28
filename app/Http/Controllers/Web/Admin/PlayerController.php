@@ -11,7 +11,6 @@ use App\Http\Requests\Web\Admin\PlayerController\PostStoreRequest;
 use App\Http\Requests\Web\Admin\PlayerController\PutUpdateRequest;
 use App\Models\Player;
 use Illuminate\Http\RedirectResponse;
-use Illuminate\Http\Request;
 use Illuminate\View\View;
 
 class PlayerController extends BaseWebController
@@ -74,7 +73,7 @@ class PlayerController extends BaseWebController
         return redirect()->route('admin.players.index')->with('success', 'Player deleted successfully');
     }
 
-    public function resetMissed(Request $request): RedirectResponse
+    public function resetMissed(): RedirectResponse
     {
         ResetMissedGamesAction::run();
 

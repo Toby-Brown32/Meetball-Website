@@ -8,7 +8,6 @@ use App\Models\Season;
 use App\Services\LeagueTable\LeagueTableService;
 use App\Support\LeagueTableColumns;
 use App\Support\SeasonFilter;
-use Illuminate\Http\Request;
 use Illuminate\View\View;
 
 class LeagueTableController extends BaseWebController
@@ -23,7 +22,7 @@ class LeagueTableController extends BaseWebController
         $type = $request->type();
 
         if ($type === 'players') {
-            return $this->playersLeagueTable($request, $season, $seasons, $leagueTable);
+            return $this->playersLeagueTable($season, $seasons, $leagueTable);
         }
 
         $table = $leagueTable->teamTable(SeasonFilter::fromInput($season));
@@ -39,7 +38,7 @@ class LeagueTableController extends BaseWebController
      * @param  int  $season
      * @param  \Illuminate\Support\Collection  $seasons
      */
-    private function playersLeagueTable(Request $request, $season, $seasons, LeagueTableService $leagueTable): View
+    private function playersLeagueTable($season, $seasons, LeagueTableService $leagueTable): View
     {
         $table = $leagueTable->playerTable(SeasonFilter::fromInput($season));
 
