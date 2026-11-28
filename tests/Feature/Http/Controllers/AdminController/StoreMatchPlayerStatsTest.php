@@ -190,6 +190,62 @@ class StoreMatchPlayerStatsTest extends TestCase
         $this->assertSame(1, $player->fresh()->missed_games);
     }
 
+    public function test_it_takes_back_the_missed_game_when_a_reserve_is_corrected_to_played(): void
+    {
+        $this->actingAsAdministrator();
+        $season = Season::factory()->create();
+        $match = FootballMatch::factory()->for($season)->create();
+        $player = Player::factory()->create(['missed_games' => 3]);
+        $otherMatch = FootballMatch::factory()->for($season)->create();
+        MatchPlayer::factory()->reserve()->for($match, 'match')->for($season)->for($player)->create(['team' => 'Salmons']);
+        MatchPlayer::factory()->reserve()->for($otherMatch, 'match')->for($season)->for($player)->create(['team' => 'Salmons']);
+
+        $this->post(route('admin.stats_inputter.store'), [
+            'match_id' => $match->id,
+            'players' => [$player->id => ['team' => 'Salmons', 'played' => 1]],
+            'selected' => [$player->id],
+        ]);
+
+        $this->assertSame(2, $player->fresh()->missed_games);
+        $this->assertTrue(MatchPlayer::where('match_id', $match->id)->where('player_id', $player->id)->first()->played);
+    }
+
+    public function test_it_takes_back_the_missed_game_only_once_when_the_correction_is_resubmitted(): void
+    {
+        $this->actingAsAdministrator();
+        $season = Season::factory()->create();
+        $match = FootballMatch::factory()->for($season)->create();
+        $player = Player::factory()->create(['missed_games' => 3]);
+        MatchPlayer::factory()->reserve()->for($match, 'match')->for($season)->for($player)->create(['team' => 'Salmons']);
+        $payload = [
+            'match_id' => $match->id,
+            'players' => [$player->id => ['team' => 'Salmons', 'played' => 1]],
+            'selected' => [$player->id],
+        ];
+
+        $this->post(route('admin.stats_inputter.store'), $payload);
+        $this->post(route('admin.stats_inputter.store'), $payload);
+
+        $this->assertSame(2, $player->fresh()->missed_games);
+    }
+
+    public function test_it_never_takes_missed_games_below_zero_when_a_reserve_is_corrected_after_a_reset(): void
+    {
+        $this->actingAsAdministrator();
+        $season = Season::factory()->create();
+        $match = FootballMatch::factory()->for($season)->create();
+        $player = Player::factory()->create(['missed_games' => 0]);
+        MatchPlayer::factory()->reserve()->for($match, 'match')->for($season)->for($player)->create(['team' => 'Salmons']);
+
+        $this->post(route('admin.stats_inputter.store'), [
+            'match_id' => $match->id,
+            'players' => [$player->id => ['team' => 'Salmons', 'played' => 1]],
+            'selected' => [$player->id],
+        ]);
+
+        $this->assertSame(0, $player->fresh()->missed_games);
+    }
+
     public function test_it_counts_a_missed_game_for_each_different_match_the_player_was_a_reserve_in(): void
     {
         $this->actingAsAdministrator();

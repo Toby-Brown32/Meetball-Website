@@ -113,12 +113,7 @@ class AdminController extends Controller
             $data = $players[$playerId] ?? [];
             $played = ! empty($data['played']);
             $reserve = ! empty($data['reserve']);
-            $alreadyMissedThisMatch = \DB::table('match_player')
-                ->where('match_id', $matchId)
-                ->where('player_id', $playerId)
-                ->where('reserve', 1)
-                ->where('played', 0)
-                ->exists();
+            $wasMissedThisMatch = $this->wasMissedThisMatch($matchId, $playerId);
             \DB::table('match_player')->updateOrInsert(
                 [
                     'match_id' => $matchId,
@@ -136,12 +131,29 @@ class AdminController extends Controller
                     'updated_at' => now(),
                 ]
             );
-            if ($reserve && ! $played && ! $alreadyMissedThisMatch) {
-                \App\Models\Player::where('id', $playerId)->increment('missed_games');
-            }
+            $this->syncMissedGames($playerId, $wasMissedThisMatch, $reserve && ! $played);
         }
 
         return redirect()->back()->with('success', 'Match player stats saved successfully');
+    }
+
+    private function wasMissedThisMatch(int $matchId, int $playerId): bool
+    {
+        return \DB::table('match_player')
+            ->where('match_id', $matchId)
+            ->where('player_id', $playerId)
+            ->where('reserve', 1)
+            ->where('played', 0)
+            ->exists();
+    }
+
+    private function syncMissedGames(int $playerId, bool $wasMissed, bool $isMissed): void
+    {
+        if ($isMissed && ! $wasMissed) {
+            Player::where('id', $playerId)->increment('missed_games');
+        } elseif ($wasMissed && ! $isMissed) {
+            Player::where('id', $playerId)->where('missed_games', '>', 0)->decrement('missed_games');
+        }
     }
 
     /**
@@ -304,12 +316,7 @@ class AdminController extends Controller
             $data = $players[$playerId] ?? [];
             $played = ! empty($data['played']);
             $reserve = ! empty($data['reserve']);
-            $alreadyMissedThisMatch = \DB::table('match_player')
-                ->where('match_id', $match->id)
-                ->where('player_id', $playerId)
-                ->where('reserve', 1)
-                ->where('played', 0)
-                ->exists();
+            $wasMissedThisMatch = $this->wasMissedThisMatch($match->id, $playerId);
 
             \DB::table('match_player')->updateOrInsert(
                 [
@@ -329,9 +336,7 @@ class AdminController extends Controller
                 ]
             );
 
-            if ($reserve && ! $played && ! $alreadyMissedThisMatch) {
-                \App\Models\Player::where('id', $playerId)->increment('missed_games');
-            }
+            $this->syncMissedGames($playerId, $wasMissedThisMatch, $reserve && ! $played);
         }
 
         // Remove players not in selected
