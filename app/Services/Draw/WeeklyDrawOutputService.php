@@ -39,7 +39,7 @@ class WeeklyDrawOutputService
         }
 
         $lines[] = '';
-        $lines[] = '18:30 Littledown pitch 5, £5 subs.';
+        $lines[] = '18:30 Littledown pitch 5.';
 
         return implode("\n", $lines);
     }

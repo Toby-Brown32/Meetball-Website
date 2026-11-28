@@ -38,7 +38,7 @@ class WeeklyDrawOutputServiceTest extends TestCase
             'Res1: Stuart Test',
             'Res2: Chris S',
             '',
-            '18:30 Littledown pitch 5, £5 subs.',
+            '18:30 Littledown pitch 5.',
         ]);
         $this->assertSame($expected, $output);
     }
@@ -57,7 +57,7 @@ class WeeklyDrawOutputServiceTest extends TestCase
         $this->assertStringContainsString("Salmon's 🍣\nLuke B", $output);
         $this->assertStringContainsString("Lemon's 🍋\nOllie R", $output);
         $this->assertStringNotContainsString('Res1:', $output);
-        $this->assertStringEndsWith('18:30 Littledown pitch 5, £5 subs.', $output);
+        $this->assertStringEndsWith('18:30 Littledown pitch 5.', $output);
     }
 
     public function test_it_tolerates_missing_team_and_reserve_keys(): void
@@ -72,7 +72,7 @@ class WeeklyDrawOutputServiceTest extends TestCase
             "Lemon's 🍋",
             '',
             '',
-            '18:30 Littledown pitch 5, £5 subs.',
+            '18:30 Littledown pitch 5.',
         ]);
         $this->assertSame($expected, $output);
     }

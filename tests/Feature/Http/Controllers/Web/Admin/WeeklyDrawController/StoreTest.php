@@ -98,7 +98,7 @@ class StoreTest extends TestCase
                 && str_contains($output, "Lemon's 🍋\n")
                 && str_contains($output, 'Ann One')
                 && str_contains($output, 'Dan Four')
-                && str_ends_with($output, '18:30 Littledown pitch 5, £5 subs.'));
+                && str_ends_with($output, '18:30 Littledown pitch 5.'));
     }
 
     public function test_it_splits_the_selected_players_into_two_teams(): void

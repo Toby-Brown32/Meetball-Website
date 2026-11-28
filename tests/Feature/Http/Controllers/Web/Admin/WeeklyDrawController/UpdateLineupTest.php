@@ -25,7 +25,7 @@ class UpdateLineupTest extends TestCase
 
         $this->putJson(route('admin.weekly_draw.lineup'), ['salmons' => [$ann->id], 'lemons' => [$bob->id], 'reserves' => [$cat->id]])
             ->assertOk()
-            ->assertJsonPath('output', "Teams for Thursday 22nd January 2026:\n\nSalmon's 🍣\nAnn One\n\nLemon's 🍋\nBob Two\n\nRes1: Cat Three\n\n18:30 Littledown pitch 5, £5 subs.");
+            ->assertJsonPath('output', "Teams for Thursday 22nd January 2026:\n\nSalmon's 🍣\nAnn One\n\nLemon's 🍋\nBob Two\n\nRes1: Cat Three\n\n18:30 Littledown pitch 5.");
 
         $game = PlannedGame::sole();
         $this->assertSame('2026-01-22', $game->game_on->toDateString());

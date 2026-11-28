@@ -12,6 +12,11 @@
 		{{ session('success') }}
 	</div>
 @endif
+@if(session('error'))
+	<div class="mb-4 rounded border border-red-400 bg-red-100 px-4 py-3 text-red-700">
+		{{ session('error') }}
+	</div>
+@endif
 
 <div class="mb-4">
 	<h2 class="text-2xl font-bold">Weekly Draw</h2>
@@ -62,6 +67,26 @@
 			<pre id="weekly-draw-output" class="whitespace-pre-wrap text-sm leading-6 text-gray-100" x-text="output">{{ $weeklyDrawOutput }}</pre>
 		</div>
 	</div>
+
+	<form method="POST" action="{{ route('admin.weekly_draw.finalise') }}" class="mt-6 rounded-lg bg-white/10 p-4" x-on:submit="if (! confirm('Save this lineup as the match? Anyone in Reserves will count a missed game.')) $event.preventDefault()">
+		@csrf
+		<h3 class="mb-1 text-xl font-semibold">After the game</h3>
+		<p class="mb-3 text-sm text-white/70">Saves the lineup above as the match, then opens it so you can enter the score, goals and assists. Anyone left in "Out of the lineup" is not recorded.</p>
+		<div class="flex flex-wrap items-end gap-3">
+			<div>
+				<label for="finalise_season_id" class="mb-1 block text-sm font-medium">Season</label>
+				<select name="season_id" id="finalise_season_id" class="rounded-md border border-gray-700 bg-gray-800 px-3 py-2 text-white" required>
+					@foreach($seasons as $season)
+						<option value="{{ $season->id }}" {{ (int) old('season_id', $finaliseSeasonId) === $season->id ? 'selected' : '' }}>{{ $season->name }}</option>
+					@endforeach
+				</select>
+			</div>
+			<button type="submit" class="rounded bg-green-600 px-4 py-2 font-semibold text-white hover:bg-green-700">Game played: save lineup and enter stats</button>
+		</div>
+		@error('season_id')
+			<p class="mt-2 text-sm text-red-400">{{ $message }}</p>
+		@enderror
+	</form>
 @endif
 @endsection
 

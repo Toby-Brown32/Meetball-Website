@@ -68,4 +68,48 @@ class EditTest extends TestCase
 
         $this->get(route('admin.matches.edit', 999999))->assertNotFound();
     }
+
+    public function test_it_defaults_the_opponent_to_lemons_for_a_match_with_lemons_players_and_no_score_yet(): void
+    {
+        $this->actingAsAdministrator();
+        $season = Season::factory()->create();
+        $match = FootballMatch::factory()->for($season)->create(['salmon_goals' => null, 'bleu_goals' => null, 'lemon_goals' => null, 'green_goals' => null]);
+        MatchPlayer::factory()->played()->for($match, 'match')->for($season)->for(Player::factory()->create())->create(['team' => 'Lemons']);
+
+        $this->get(route('admin.matches.edit', $match))
+            ->assertViewHas('currentOpponent', 'Lemons')
+            ->assertViewHas('currentOpponentGoals', 0);
+    }
+
+    public function test_it_keeps_les_bleus_as_the_default_opponent_for_a_match_with_no_lemons_players_and_no_score(): void
+    {
+        $this->actingAsAdministrator();
+        $season = Season::factory()->create();
+        $match = FootballMatch::factory()->for($season)->create(['salmon_goals' => null, 'bleu_goals' => null, 'lemon_goals' => null, 'green_goals' => null]);
+        MatchPlayer::factory()->played()->for($match, 'match')->for($season)->for(Player::factory()->create())->create(['team' => 'Salmons']);
+
+        $this->get(route('admin.matches.edit', $match))->assertViewHas('currentOpponent', 'Les Bleus');
+    }
+
+    public function test_it_keeps_the_recorded_opponent_even_when_lemons_players_exist(): void
+    {
+        $this->actingAsAdministrator();
+        $season = Season::factory()->create();
+        $match = FootballMatch::factory()->for($season)->create(['salmon_goals' => 2, 'bleu_goals' => 3, 'lemon_goals' => null, 'green_goals' => null]);
+        MatchPlayer::factory()->played()->for($match, 'match')->for($season)->for(Player::factory()->create())->create(['team' => 'Lemons']);
+
+        $this->get(route('admin.matches.edit', $match))
+            ->assertViewHas('currentOpponent', 'Les Bleus')
+            ->assertViewHas('currentOpponentGoals', 3);
+    }
+
+    public function test_it_shows_a_success_message_passed_to_it(): void
+    {
+        $this->actingAsAdministrator();
+        $match = FootballMatch::factory()->create();
+
+        $this->withSession(['success' => 'Lineup saved as the match. Enter the score, goals and assists.'])
+            ->get(route('admin.matches.edit', $match))
+            ->assertSeeText('Lineup saved as the match. Enter the score, goals and assists.');
+    }
 }

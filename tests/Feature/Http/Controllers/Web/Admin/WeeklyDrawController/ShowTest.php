@@ -99,4 +99,40 @@ class ShowTest extends TestCase
 
         $this->get(route('admin.weekly_draw'))->assertViewHas('teams', fn ($value) => $value === null);
     }
+
+    public function test_it_offers_to_turn_the_saved_teams_into_the_match_with_the_season_the_game_falls_in(): void
+    {
+        $this->actingAsAdministrator();
+        $this->travelTo(Carbon::parse('2026-01-21'));
+        Season::factory()->create(['name' => 'Season Old', 'start_date' => '2025-01-01', 'end_date' => '2025-12-31']);
+        $current = Season::factory()->create(['name' => 'Season Now', 'start_date' => '2026-01-01', 'end_date' => '2026-06-30']);
+        $game = PlannedGame::factory()->create(['game_on' => '2026-01-22']);
+        PlannedGamePlayer::factory()->for($game, 'plannedGame')->for(Player::factory()->create())->salmons()->create();
+
+        $this->get(route('admin.weekly_draw'))
+            ->assertViewHas('finaliseSeasonId', $current->id)
+            ->assertSeeText('After the game')
+            ->assertSeeText('Game played: save lineup and enter stats')
+            ->assertSee('name="season_id"', false)
+            ->assertSee('<option value="'.$current->id.'" selected>', false);
+    }
+
+    public function test_it_does_not_offer_the_match_step_before_there_are_saved_teams(): void
+    {
+        $this->actingAsAdministrator();
+        Season::factory()->create();
+
+        $this->get(route('admin.weekly_draw'))
+            ->assertDontSeeText('After the game')
+            ->assertDontSee('name="season_id"', false);
+    }
+
+    public function test_it_shows_an_error_sent_back_from_the_match_step(): void
+    {
+        $this->actingAsAdministrator();
+
+        $this->withSession(['error' => 'There is no saved lineup to turn into a match.'])
+            ->get(route('admin.weekly_draw'))
+            ->assertSeeText('There is no saved lineup to turn into a match.');
+    }
 }

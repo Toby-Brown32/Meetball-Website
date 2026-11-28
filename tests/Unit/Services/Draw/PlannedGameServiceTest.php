@@ -5,6 +5,7 @@ namespace Tests\Unit\Services\Draw;
 use App\Models\PlannedGame;
 use App\Models\PlannedGamePlayer;
 use App\Models\Player;
+use App\Models\Season;
 use App\Services\Draw\PlannedGameService;
 use Carbon\CarbonImmutable;
 use Tests\TestCase;
@@ -85,5 +86,39 @@ class PlannedGameServiceTest extends TestCase
         PlannedGamePlayer::factory()->for($other, 'plannedGame')->for(Player::factory()->create())->salmons()->create();
 
         $this->assertEqualsCanonicalizing([$first->id, $second->id], app(PlannedGameService::class)->playerIds($game));
+    }
+
+    public function test_a_game_can_be_finalised_only_when_it_has_team_players_and_is_not_finalised_yet(): void
+    {
+        $service = app(PlannedGameService::class);
+        $withTeam = PlannedGame::factory()->create();
+        PlannedGamePlayer::factory()->for($withTeam, 'plannedGame')->for(Player::factory()->create())->lemons()->create();
+        $onlyReserves = PlannedGame::factory()->create();
+        PlannedGamePlayer::factory()->for($onlyReserves, 'plannedGame')->for(Player::factory()->create())->reserve()->create();
+        $empty = PlannedGame::factory()->create();
+        $finalised = PlannedGame::factory()->finalised()->create();
+        PlannedGamePlayer::factory()->for($finalised, 'plannedGame')->for(Player::factory()->create())->salmons()->create();
+
+        $this->assertTrue($service->canFinalise($withTeam));
+        $this->assertFalse($service->canFinalise($onlyReserves));
+        $this->assertFalse($service->canFinalise($empty));
+        $this->assertFalse($service->canFinalise($finalised));
+        $this->assertFalse($service->canFinalise(null));
+    }
+
+    public function test_it_picks_the_season_the_game_date_falls_in_or_else_the_latest(): void
+    {
+        $service = app(PlannedGameService::class);
+        $older = Season::factory()->create(['start_date' => '2025-01-01', 'end_date' => '2025-12-31']);
+        $current = Season::factory()->create(['start_date' => '2026-01-01', 'end_date' => '2026-06-30']);
+
+        $this->assertTrue($service->seasonFor(CarbonImmutable::parse('2025-06-01'))->is($older));
+        $this->assertTrue($service->seasonFor(CarbonImmutable::parse('2026-03-01'))->is($current));
+        $this->assertTrue($service->seasonFor(CarbonImmutable::parse('2026-09-01'))->is($current));
+    }
+
+    public function test_there_is_no_season_when_none_exist(): void
+    {
+        $this->assertNull(app(PlannedGameService::class)->seasonFor(CarbonImmutable::parse('2026-03-01')));
     }
 }

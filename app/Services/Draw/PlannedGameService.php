@@ -5,6 +5,7 @@ namespace App\Services\Draw;
 use App\Enums\DraftSlotEnum;
 use App\Models\PlannedGame;
 use App\Models\Player;
+use App\Models\Season;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Collection;
 
@@ -13,6 +14,22 @@ class PlannedGameService
     public function forGameOn(CarbonInterface $gameOn): ?PlannedGame
     {
         return PlannedGame::query()->whereDate('game_on', $gameOn->toDateString())->first();
+    }
+
+    public function canFinalise(?PlannedGame $game): bool
+    {
+        return $game !== null
+            && ! $game->isFinalised()
+            && $game->players()->whereIn('slot', [DraftSlotEnum::SALMONS->value, DraftSlotEnum::LEMONS->value])->exists();
+    }
+
+    public function seasonFor(CarbonInterface $gameOn): ?Season
+    {
+        return Season::query()
+            ->whereDate('start_date', '<=', $gameOn->toDateString())
+            ->whereDate('end_date', '>=', $gameOn->toDateString())
+            ->orderByDesc('start_date')
+            ->first() ?? Season::query()->orderByDesc('start_date')->first();
     }
 
     /**

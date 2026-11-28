@@ -4,6 +4,12 @@
 
 @section('content')
 
+@if(session('success'))
+	<div class="mb-4 rounded border border-green-400 bg-green-100 px-4 py-3 text-green-700">
+		{{ session('success') }}
+	</div>
+@endif
+
 <div class="mb-6">
 	<a href="{{ route('admin.matches.index') }}" class="text-yellow-500 hover:text-yellow-400">← Back to Matches</a>
 </div>
