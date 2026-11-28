@@ -35,7 +35,7 @@ class Dropdown extends Component
         public string $placeholder = 'Select',
         public string $width = 'w-48',
         bool|string $autosubmit = true,
-        public string $buttonClass = 'bg-gray-900 border border-gray-700 text-gray-100 rounded-xl px-3 py-2 flex items-center justify-between gap-3',
+        public string $buttonClass = 'border border-white/25 bg-white/5 text-white rounded-full px-4 py-2 flex items-center justify-between gap-3 hover:border-white/50',
         bool|string $showAll = false,
         bool|string $showScrollbar = false,
     ) {

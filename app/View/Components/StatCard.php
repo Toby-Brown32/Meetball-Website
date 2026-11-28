@@ -25,7 +25,7 @@ class StatCard extends Component
         public int $delay = 0,
         bool $compactOnMobile = false,
     ) {
-        $this->containerClass = $compactOnMobile ? 'rounded-lg sm:rounded-xl p-2 sm:p-4' : 'rounded-xl p-4';
+        $this->containerClass = $compactOnMobile ? 'pt-2 sm:pt-3' : 'pt-3';
         $this->labelClass = $compactOnMobile ? 'text-[11px] sm:text-sm' : 'text-sm';
         $this->valueClass = $compactOnMobile ? 'text-base sm:text-2xl' : 'text-2xl';
     }

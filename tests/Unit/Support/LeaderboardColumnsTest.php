@@ -61,8 +61,8 @@ class LeaderboardColumnsTest extends TestCase
     {
         $rank = LeaderboardColumns::forStat('goals')[0];
 
-        $this->assertSame(1, $rank['render']((object) [], 0));
-        $this->assertSame(4, $rank['render']((object) [], 3));
+        $this->assertStringContainsString('>1</span>', $rank['render']((object) [], 0));
+        $this->assertStringContainsString('>4</span>', $rank['render']((object) [], 3));
     }
 
     public function test_the_name_column_renders_a_link_to_the_player_profile(): void
@@ -72,7 +72,7 @@ class LeaderboardColumnsTest extends TestCase
         $html = $name['render']((object) ['id' => 12, 'forename' => 'Alice', 'surname' => 'Smith'], 0);
 
         $this->assertSame(
-            '<a href="'.route('players.show', 12).'" class="text-[#EAD63D] hover:underline">Alice Smith</a>',
+            '<a href="'.route('players.show', 12).'" class="text-white hover:text-brand">Alice Smith</a>',
             $html,
         );
     }

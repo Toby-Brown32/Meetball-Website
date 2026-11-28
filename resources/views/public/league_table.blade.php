@@ -2,30 +2,23 @@
 
 @section('title', 'League Table')
 @section('content')
-<x-animated-section :delay="200">
-    <div class="w-full bg-gradient-to-br from-gray-900 via-gray-800 to-gray-700 text-white rounded-2xl shadow-xl p-6 mb-6 border border-gray-700">
-        <div class="flex flex-col md:flex-row md:items-center md:justify-between mb-4 gap-4">
-            <h3 class="text-2xl font-bold capitalize tracking-wide flex items-center gap-2 mb-0">
-                <span class="inline-block w-2 h-8 rounded bg-blue-500"></span>
-                @if(request('type', $type ?? 'teams') == 'players')
-                    Players League Table
-                @else
-                    League Table
-                @endif
-            </h3>
-            <form method="GET" action="" class="flex flex-col sm:flex-row sm:flex-wrap gap-3 sm:gap-2 sm:items-center">
-                <div class="flex items-center gap-2 w-full sm:w-auto">
-                    <label for="type" class="font-semibold whitespace-nowrap">Table:</label>
+<div class="mx-auto max-w-5xl px-4 sm:px-6">
+    <x-page-heading :title="request('type', $type ?? 'teams') == 'players' ? 'Players League Table' : 'League Table'">
+        <x-slot:controls>
+            <form method="GET" action="" class="flex flex-wrap items-center gap-x-6 gap-y-3">
+                <div class="flex items-center gap-3">
+                    <label for="type" class="font-semibold text-white/70">Table</label>
                     <x-table-type-select :selected="$type ?? 'teams'" />
                 </div>
 
-                <div class="flex items-center gap-2 w-full sm:w-auto">
-                    <label for="season_id" class="font-semibold whitespace-nowrap">Season:</label>
+                <div class="flex items-center gap-3">
+                    <label for="season_id" class="font-semibold text-white/70">Season</label>
                     <x-season-select :seasons="$seasons" :selected="$season" />
                 </div>
             </form>
-        </div>
-        <x-data-table :rows="$table" :columns="$columns" highlight-first="true" />
-    </div>
-</x-animated-section>
+        </x-slot:controls>
+    </x-page-heading>
+
+    <x-data-table :rows="$table" :columns="$columns" highlight-first="true" />
+</div>
 @endsection

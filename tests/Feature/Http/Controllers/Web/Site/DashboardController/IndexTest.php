@@ -114,10 +114,38 @@ class IndexTest extends TestCase
 
         $this->get(route('dashboard'))
             ->assertOk()
-            ->assertSeeText('Welcome to Meetball')
-            ->assertSeeText('Current Season')
-            ->assertSeeText('Matches Played')
-            ->assertSeeText('Goals Scored')
+            ->assertSeeText('Winter Season')
+            ->assertSeeText('match played')
+            ->assertSeeText('goals scored')
+            ->assertSee('<h1', false)
             ->assertSee(route('leaderboard.index'), false);
+    }
+
+    public function test_it_keeps_the_about_text_and_contact_buttons(): void
+    {
+        $this->get(route('dashboard'))
+            ->assertOk()
+            ->assertSeeText('Meetball is a community for people working in and around the creative agency world')
+            ->assertSeeText('If that sounds like your kind of football')
+            ->assertSee("'Contact Andy Brown: '", false)
+            ->assertSee("'Email: '", false);
+    }
+
+    public function test_it_links_the_last_result_from_the_ticker(): void
+    {
+        $match = FootballMatch::factory()->create(['match_date' => '2026-01-08', 'salmon_goals' => 4, 'lemon_goals' => 2, 'bleu_goals' => null, 'green_goals' => null]);
+
+        $this->get(route('dashboard'))
+            ->assertViewHas('lastResult', fn ($result) => $result->is($match))
+            ->assertSeeText('Salmons')
+            ->assertSeeText('Lemons')
+            ->assertSee(route('matches.show', $match), false);
+    }
+
+    public function test_it_leaves_the_last_result_out_before_any_match_has_a_score(): void
+    {
+        $this->get(route('dashboard'))
+            ->assertViewHas('lastResult', null)
+            ->assertDontSee('/matches/', false);
     }
 }

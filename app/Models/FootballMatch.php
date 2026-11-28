@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\TeamsEnum;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
@@ -16,6 +17,20 @@ class FootballMatch extends BaseModel
     use HasFactory;
 
     protected $table = 'matches';
+
+    public function opponent(): TeamsEnum
+    {
+        return match (true) {
+            $this->green_goals !== null => TeamsEnum::GREENS,
+            $this->lemon_goals !== null => TeamsEnum::LEMONS,
+            default => TeamsEnum::LES_BLEUS,
+        };
+    }
+
+    public function opponentGoals(): int
+    {
+        return (int) ($this->green_goals ?? $this->lemon_goals ?? $this->bleu_goals ?? 0);
+    }
 
     /** @return BelongsTo<Season, $this> */
     public function season(): BelongsTo
