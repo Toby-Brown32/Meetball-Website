@@ -118,6 +118,20 @@ class UpdateTest extends TestCase
         $this->put(route('admin.players.update', 999999), ['forename' => 'A', 'surname' => 'B', 'nickname' => '', 'player_level' => 3])->assertNotFound();
     }
 
+    public function test_it_updates_a_player_when_the_nickname_field_is_not_sent_at_all(): void
+    {
+        $this->actingAsAdministrator();
+        $player = Player::factory()->create(['nickname' => 'Old Nick', 'missed_games' => 4]);
+
+        $this->put(route('admin.players.update', $player), ['forename' => 'Same', 'surname' => 'Person', 'player_level' => 3])
+            ->assertRedirect(route('admin.players.index'))
+            ->assertSessionHasNoErrors();
+
+        $saved = $player->fresh();
+        $this->assertNull($saved->nickname);
+        $this->assertSame(4, $saved->missed_games);
+    }
+
     public function test_it_updates_the_player_with_the_update_player_action(): void
     {
         $this->actingAsAdministrator();

@@ -7,8 +7,8 @@ use App\Actions\Player\DeletePlayerAction;
 use App\Actions\Player\ResetMissedGamesAction;
 use App\Actions\Player\UpdatePlayerAction;
 use App\Http\Controllers\Controller;
-use App\Http\Requests\Admin\StorePlayerRequest;
-use App\Http\Requests\Admin\UpdatePlayerRequest;
+use App\Http\Requests\Web\Admin\PlayerController\PostStoreRequest;
+use App\Http\Requests\Web\Admin\PlayerController\PutUpdateRequest;
 use App\Models\Player;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -31,18 +31,14 @@ class AdminPlayerController extends Controller
         return view('admin.players.create');
     }
 
-    public function store(StorePlayerRequest $request): RedirectResponse
+    public function store(PostStoreRequest $request): RedirectResponse
     {
-        $validated = $request->validated();
-        $validated['nickname'] = $validated['nickname'] ?: null;
-        $validated['missed_games'] = isset($validated['missed_games']) ? (int) $validated['missed_games'] : 0;
-
         CreatePlayerAction::run(
-            forename: $validated['forename'],
-            surname: $validated['surname'],
-            nickname: $validated['nickname'],
-            playerLevel: (int) $validated['player_level'],
-            missedGames: $validated['missed_games'],
+            forename: $request->forename(),
+            surname: $request->surname(),
+            nickname: $request->nickname(),
+            playerLevel: $request->playerLevel(),
+            missedGames: $request->missedGames(),
         );
 
         return redirect()->route('admin.players.index')->with('success', 'Player added successfully');
@@ -53,19 +49,15 @@ class AdminPlayerController extends Controller
         return view('admin.players.edit', compact('player'));
     }
 
-    public function update(UpdatePlayerRequest $request, Player $player): RedirectResponse
+    public function update(PutUpdateRequest $request, Player $player): RedirectResponse
     {
-        $validated = $request->validated();
-        $validated['nickname'] = $validated['nickname'] ?: null;
-        $validated['missed_games'] = isset($validated['missed_games']) ? (int) $validated['missed_games'] : $player->missed_games;
-
         UpdatePlayerAction::run(
             player: $player,
-            forename: $validated['forename'],
-            surname: $validated['surname'],
-            nickname: $validated['nickname'],
-            playerLevel: (int) $validated['player_level'],
-            missedGames: $validated['missed_games'],
+            forename: $request->forename(),
+            surname: $request->surname(),
+            nickname: $request->nickname(),
+            playerLevel: $request->playerLevel(),
+            missedGames: $request->missedGames($player->missed_games),
         );
 
         return redirect()->route('admin.players.index')->with('success', 'Player updated successfully');

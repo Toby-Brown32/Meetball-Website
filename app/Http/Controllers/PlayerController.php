@@ -2,11 +2,11 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\Web\Site\PlayerController\GetShowRequest;
 use App\Models\Player;
 use App\Models\Season;
 use App\Services\Player\PlayerStatsService;
 use App\Support\SeasonFilter;
-use Illuminate\Http\Request;
 
 class PlayerController extends Controller
 {
@@ -28,10 +28,10 @@ class PlayerController extends Controller
      * @param  int  $id
      * @return \Illuminate\View\View
      */
-    public function show(Request $request, PlayerStatsService $playerStats, $id)
+    public function show(GetShowRequest $request, PlayerStatsService $playerStats, $id)
     {
         $player = Player::findOrFail($id);
-        $seasonId = $request->input('season_id', 'all');
+        $seasonId = $request->seasonId();
         $seasons = Season::orderByDesc('start_date')->get();
         $allPlayers = Player::orderBy('forename')->orderBy('surname')->get();
         $seasonFilter = SeasonFilter::fromInput($seasonId);
@@ -78,7 +78,7 @@ class PlayerController extends Controller
             ];
         }
 
-        $comparePlayerId = $request->input('comparePlayer');
+        $comparePlayerId = $request->comparePlayerId();
         $comparePlayer = null;
         $compareStatList = null;
         if ($comparePlayerId) {

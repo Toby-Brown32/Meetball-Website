@@ -117,6 +117,17 @@ class StoreTest extends TestCase
         $this->assertDatabaseMissing('players', ['forename' => 'Jane']);
     }
 
+    public function test_it_creates_a_player_when_the_nickname_field_is_not_sent_at_all(): void
+    {
+        $this->actingAsAdministrator();
+
+        $this->post(route('admin.players.store'), ['forename' => 'No', 'surname' => 'Nickname', 'player_level' => 3])
+            ->assertRedirect(route('admin.players.index'))
+            ->assertSessionHasNoErrors();
+
+        $this->assertNull(Player::sole()->nickname);
+    }
+
     public function test_it_creates_the_player_with_the_create_player_action(): void
     {
         $this->actingAsAdministrator();

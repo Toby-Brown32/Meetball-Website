@@ -2,7 +2,7 @@
 
 namespace App\Http\Controllers;
 
-use Illuminate\Http\Request;
+use App\Http\Requests\Web\Site\DashboardController\GetMatchesRequest;
 use App\Models\FootballMatch;
 use App\Models\Season;
 
@@ -23,7 +23,7 @@ class DashboardController extends Controller
             ->orderByDesc('start_date')
             ->first();
 
-        if (!$season) {
+        if (! $season) {
             $season = Season::query()->orderByDesc('start_date')->first();
         }
 
@@ -50,26 +50,25 @@ class DashboardController extends Controller
         return view('dashboard')->with([
             'currentSeason' => $currentSeason,
             'matchesPlayed' => $matchesPlayed,
-            'goalsScored' => $goalsScored
+            'goalsScored' => $goalsScored,
         ]);
     }
 
     /**
      * Show the matches index page.
      *
-     * @param \Illuminate\Http\Request $request
      * @return \Illuminate\View\View
      */
-    public function matches(Request $request)
+    public function matches(GetMatchesRequest $request)
     {
-        $seasonId = $request->input('season_id');
+        $seasonId = $request->seasonId();
         $seasons = Season::orderByDesc('start_date')->get();
 
         $query = FootballMatch::with(['season', 'playerOfTheMatch'])
             ->with(['players' => function ($query) {
                 $query->orderBy('team')
-                      ->orderBy('played', 'desc')
-                      ->orderBy('reserve');
+                    ->orderBy('played', 'desc')
+                    ->orderBy('reserve');
             }]);
 
         if ($seasonId && $seasonId !== 'all') {
@@ -77,31 +76,30 @@ class DashboardController extends Controller
         }
 
         $matches = $query->orderByDesc('match_date')
-                         ->paginate(12);
+            ->paginate(12);
 
         return view('matches.index')->with([
             'matches' => $matches,
             'seasons' => $seasons,
-            'selectedSeason' => $seasonId ?? 'all'
+            'selectedSeason' => $seasonId ?? 'all',
         ]);
     }
 
     /**
      * Show a specific match details page.
      *
-     * @param \App\Models\FootballMatch $match
      * @return \Illuminate\View\View
      */
     public function showMatch(FootballMatch $match)
     {
         $match->load(['season', 'playerOfTheMatch', 'players' => function ($query) {
             $query->orderBy('team')
-                  ->orderBy('played', 'desc')
-                  ->orderBy('reserve');
+                ->orderBy('played', 'desc')
+                ->orderBy('reserve');
         }]);
 
         return view('matches.show')->with([
-            'match' => $match
+            'match' => $match,
         ]);
     }
 }

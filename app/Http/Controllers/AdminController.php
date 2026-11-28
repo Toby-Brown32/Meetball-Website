@@ -7,16 +7,17 @@ use App\Actions\Matches\DeleteMatchAction;
 use App\Actions\Matches\StoreMatchPlayerStatsAction;
 use App\Actions\Matches\UpdateMatchAction;
 use App\Actions\Season\CreateSeasonAction;
-use App\Http\Requests\Admin\CreateSeasonRequest;
-use App\Http\Requests\Admin\StoreMatchPlayerStatsRequest;
-use App\Http\Requests\Admin\StoreMatchRequest;
+use App\Http\Requests\Web\Admin\MatchController\GetIndexRequest as MatchGetIndexRequest;
+use App\Http\Requests\Web\Admin\MatchController\PostStoreRequest as MatchPostStoreRequest;
+use App\Http\Requests\Web\Admin\MatchController\PutUpdateRequest as MatchPutUpdateRequest;
+use App\Http\Requests\Web\Admin\SeasonController\PostStoreRequest as SeasonPostStoreRequest;
+use App\Http\Requests\Web\Admin\StatsInputterController\PostStoreRequest as StatsInputterPostStoreRequest;
 use App\Models\FootballMatch;
 use App\Models\Player;
 use App\Models\Season;
 use App\Services\Draw\DrawTeamsService;
 use App\Services\Draw\GuaranteedPlayersService;
 use App\Services\Draw\WeeklyDrawOutputService;
-use App\Services\Stats\MatchPlayerStatsValidationService;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
@@ -92,22 +93,13 @@ class AdminController extends Controller
      *
      * @return \Illuminate\Http\RedirectResponse
      */
-    public function storeMatchPlayerStats(StoreMatchPlayerStatsRequest $request, MatchPlayerStatsValidationService $statsValidation)
+    public function storeMatchPlayerStats(StatsInputterPostStoreRequest $request)
     {
-        $validated = $request->validated();
-
-        $matchId = $validated['match_id'];
-        $players = $validated['players'] ?? [];
-        $selected = $validated['selected'];
-
-        $match = FootballMatch::find($matchId);
-
-        [$inputErrors, $valid] = $statsValidation->validate(players: $players, selected: $selected);
-        if (! $valid) {
-            return redirect()->back()->withErrors(new \Illuminate\Support\MessageBag($inputErrors))->withInput();
-        }
-
-        StoreMatchPlayerStatsAction::run(match: $match, players: $players, selected: $selected);
+        StoreMatchPlayerStatsAction::run(
+            match: FootballMatch::findOrFail($request->matchId()),
+            players: $request->players(),
+            selected: $request->selected(),
+        );
 
         return redirect()->back()->with('success', 'Match player stats saved successfully');
     }
@@ -127,14 +119,12 @@ class AdminController extends Controller
      *
      * @return \Illuminate\Http\RedirectResponse
      */
-    public function createSeason(CreateSeasonRequest $request)
+    public function createSeason(SeasonPostStoreRequest $request)
     {
-        $validated = $request->validated();
-
         CreateSeasonAction::run(
-            name: $validated['name'],
-            startDate: $validated['start_date'],
-            endDate: $validated['end_date'],
+            name: $request->seasonName(),
+            startDate: $request->startDate(),
+            endDate: $request->endDate(),
         );
 
         return redirect()->back()->with('success', 'Season created successfully');
@@ -158,20 +148,16 @@ class AdminController extends Controller
      *
      * @return \Illuminate\Http\RedirectResponse
      */
-    public function storeMatch(StoreMatchRequest $request)
+    public function storeMatch(MatchPostStoreRequest $request)
     {
-        $validated = $request->validated();
-
-        $nullableInt = fn (string $key): ?int => isset($validated[$key]) ? (int) $validated[$key] : null;
-
         CreateMatchAction::run(
-            seasonId: (int) $validated['season_id'],
-            matchDate: $validated['match_date'],
-            salmonGoals: $nullableInt('salmon_goals'),
-            bleuGoals: $nullableInt('bleu_goals'),
-            lemonGoals: $nullableInt('lemon_goals'),
-            greenGoals: $nullableInt('green_goals'),
-            playerOfMatchId: $nullableInt('player_of_match_id'),
+            seasonId: $request->seasonId(),
+            matchDate: $request->matchDate(),
+            salmonGoals: $request->salmonGoals(),
+            bleuGoals: $request->bleuGoals(),
+            lemonGoals: $request->lemonGoals(),
+            greenGoals: $request->greenGoals(),
+            playerOfMatchId: $request->playerOfMatchId(),
         );
 
         return redirect()->back()->with('success', 'Match added successfully');
@@ -182,9 +168,9 @@ class AdminController extends Controller
      *
      * @return \Illuminate\View\View
      */
-    public function matchesIndex(Request $request)
+    public function matchesIndex(MatchGetIndexRequest $request)
     {
-        $seasonId = $request->input('season_id');
+        $seasonId = $request->seasonId();
         $matches = FootballMatch::with('season')
             ->when($seasonId, fn ($q) => $q->where('season_id', $seasonId))
             ->orderByDesc('match_date')
@@ -218,35 +204,16 @@ class AdminController extends Controller
      *
      * @return \Illuminate\Http\RedirectResponse
      */
-    public function updateMatch(Request $request, FootballMatch $match)
+    public function updateMatch(MatchPutUpdateRequest $request, FootballMatch $match)
     {
-        $validated = $request->validate([
-            'score' => 'required|array',
-            'score.opponent' => 'required|in:Les Bleus,Lemons,Greens',
-            'score.salmon_goals' => 'required|integer|min:0',
-            'score.opponent_goals' => 'required|integer|min:0',
-            'player_of_match_id' => 'nullable|integer|exists:players,id',
-            'players' => 'array',
-            'players.*' => 'array',
-            'players.*.team' => 'nullable|string',
-            'players.*.played' => 'nullable',
-            'players.*.reserve' => 'nullable',
-            'players.*.goals' => 'nullable|integer|min:0',
-            'players.*.assists' => 'nullable|integer|min:0',
-            'selected' => 'array',
-        ]);
-
-        $players = $validated['players'] ?? [];
-        $selected = $validated['selected'] ?? [];
-
         UpdateMatchAction::run(
             match: $match,
-            opponent: $validated['score']['opponent'],
-            salmonGoals: (int) $validated['score']['salmon_goals'],
-            opponentGoals: (int) $validated['score']['opponent_goals'],
-            playerOfMatchId: isset($validated['player_of_match_id']) ? (int) $validated['player_of_match_id'] : null,
-            players: $players,
-            selected: $selected,
+            opponent: $request->opponent(),
+            salmonGoals: $request->salmonGoals(),
+            opponentGoals: $request->opponentGoals(),
+            playerOfMatchId: $request->playerOfMatchId(),
+            players: $request->players(),
+            selected: $request->selected(),
         );
 
         return redirect()->route('admin.matches.index')->with('success', 'Match updated successfully');

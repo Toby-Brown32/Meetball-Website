@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\Web\Site\LeagueTableController\GetIndexRequest;
 use App\Models\Season;
 use App\Services\LeagueTable\LeagueTableService;
 use App\Support\LeagueTableColumns;
@@ -15,11 +16,11 @@ class LeagueTableController extends Controller
      *
      * @return \Illuminate\View\View
      */
-    public function index(Request $request, LeagueTableService $leagueTable)
+    public function index(GetIndexRequest $request, LeagueTableService $leagueTable)
     {
-        $season = $request->input('season_id') ?? Season::orderByDesc('start_date')->first()?->id;
+        $season = $request->seasonId() ?? Season::orderByDesc('start_date')->first()?->id;
         $seasons = Season::orderByDesc('start_date')->get();
-        $type = $request->input('type', 'teams');
+        $type = $request->type();
 
         if ($type === 'players') {
             return $this->playersLeagueTable($request, $season, $seasons, $leagueTable);

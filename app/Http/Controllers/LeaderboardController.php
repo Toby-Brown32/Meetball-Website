@@ -2,11 +2,12 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\Web\Site\LeaderboardController\GetIndexRequest;
+use App\Http\Requests\Web\Site\LeaderboardController\GetStatRequest;
 use App\Models\Season;
 use App\Services\Leaderboard\LeaderboardService;
 use App\Support\LeaderboardColumns;
 use App\Support\SeasonFilter;
-use Illuminate\Http\Request;
 
 class LeaderboardController extends Controller
 {
@@ -15,14 +16,14 @@ class LeaderboardController extends Controller
      *
      * @return \Illuminate\View\View
      */
-    public function index(Request $request, LeaderboardService $leaderboard)
+    public function index(GetIndexRequest $request, LeaderboardService $leaderboard)
     {
-        $season = $request->input('season_id') ?? Season::orderByDesc('start_date')->first()?->id;
+        $season = $request->seasonId() ?? Season::orderByDesc('start_date')->first()?->id;
         $seasons = Season::orderByDesc('start_date')->get();
         $seasonItems = collect([['value' => 'all', 'label' => 'All Seasons']])
             ->merge($seasons->map(fn ($s) => ['value' => (string) $s->id, 'label' => $s->name]))
             ->values();
-        $selectedSeason = $request->input('season_id') ?? $season;
+        $selectedSeason = $request->seasonId() ?? $season;
         // Top 5 for each stat
         $seasonId = SeasonFilter::fromInput($season);
         $stats = [
@@ -44,14 +45,14 @@ class LeaderboardController extends Controller
      * @param  string  $stat
      * @return \Illuminate\View\View
      */
-    public function stat(Request $request, LeaderboardService $leaderboard, $stat)
+    public function stat(GetStatRequest $request, LeaderboardService $leaderboard, $stat)
     {
-        $season = $request->input('season_id') ?? Season::orderByDesc('start_date')->first()?->id;
+        $season = $request->seasonId() ?? Season::orderByDesc('start_date')->first()?->id;
         $seasons = Season::orderByDesc('start_date')->get();
         $seasonItems = collect([['value' => 'all', 'label' => 'All Seasons']])
             ->merge($seasons->map(fn ($s) => ['value' => (string) $s->id, 'label' => $s->name]))
             ->values();
-        $selectedSeason = $request->input('season_id') ?? $season;
+        $selectedSeason = $request->seasonId() ?? $season;
         $statOptions = [
             'goals' => 'Goals',
             'assists' => 'Assists',

@@ -490,6 +490,18 @@ class StoreMatchPlayerStatsTest extends TestCase
         $this->assertSame([$ticked->id], MatchPlayer::pluck('player_id')->all());
     }
 
+    public function test_it_reports_a_malformed_players_value_as_a_validation_error_instead_of_failing(): void
+    {
+        $this->actingAsAdministrator();
+        $match = FootballMatch::factory()->create();
+        $player = Player::factory()->create();
+
+        $this->post(route('admin.stats_inputter.store'), ['match_id' => $match->id, 'players' => 'not-an-array', 'selected' => [$player->id]])
+            ->assertSessionHasErrors('players');
+
+        $this->assertSame(0, MatchPlayer::count());
+    }
+
     public function test_it_requires_the_match_the_players_and_the_selection(): void
     {
         $this->actingAsAdministrator();
