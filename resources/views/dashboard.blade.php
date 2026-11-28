@@ -25,10 +25,10 @@
             @if($lastResult)
                 <p>
                     Last result:
-                    <a href="{{ route('matches.show', $lastResult['match']) }}" class="font-display font-semibold hover:underline hover:underline-offset-4">
-                        <span class="{{ $lastResult['sides'][0]['team']->textClasses() }}">{{ $lastResult['sides'][0]['team']->value }}</span>
-                        <span class="tabular-nums text-white">{{ $lastResult['sides'][0]['goals'] }} &ndash; {{ $lastResult['sides'][1]['goals'] }}</span>
-                        <span class="{{ $lastResult['sides'][1]['team']->textClasses() }}">{{ $lastResult['sides'][1]['team']->value }}</span>
+                    <a href="{{ route('matches.show', $lastResult) }}" class="font-display font-semibold hover:underline hover:underline-offset-4">
+                        <span class="{{ \App\Enums\TeamsEnum::SALMONS->textClasses() }}">Salmons</span>
+                        <span class="tabular-nums text-white">{{ $lastResult->salmon_goals }} &ndash; {{ $lastResult->opponentGoals() }}</span>
+                        <span class="{{ $lastResult->opponent()->textClasses() }}">{{ $lastResult->opponent()->value }}</span>
                     </a>
                 </p>
             @endif

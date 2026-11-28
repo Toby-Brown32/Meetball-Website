@@ -136,7 +136,7 @@ class IndexTest extends TestCase
         $match = FootballMatch::factory()->create(['match_date' => '2026-01-08', 'salmon_goals' => 4, 'lemon_goals' => 2, 'bleu_goals' => null, 'green_goals' => null]);
 
         $this->get(route('dashboard'))
-            ->assertViewHas('lastResult', fn ($result) => $result['match']->is($match))
+            ->assertViewHas('lastResult', fn ($result) => $result->is($match))
             ->assertSeeText('Salmons')
             ->assertSeeText('Lemons')
             ->assertSee(route('matches.show', $match), false);
