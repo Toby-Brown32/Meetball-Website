@@ -3,7 +3,7 @@
 namespace App\Console\Commands;
 
 use App\Actions\Admin\CreateAdminAction;
-use App\Models\Admin;
+use App\Models\User;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rules\Password;
@@ -33,7 +33,7 @@ class CreateAdminCommand extends Command
             ['name' => $name, 'email' => $email, 'password' => $password, 'password_confirmation' => $passwordConfirmation],
             [
                 'name' => ['required', 'string', 'max:255'],
-                'email' => ['required', 'string', 'lowercase', 'email', 'max:255', 'unique:'.Admin::class.',email'],
+                'email' => ['required', 'string', 'lowercase', 'email', 'max:255', 'unique:'.User::class.',email'],
                 'password' => ['required', 'confirmed', Password::defaults()],
             ],
         );

@@ -2,7 +2,7 @@
 
 namespace Tests;
 
-use App\Models\Admin;
+use App\Models\User;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
 use Illuminate\Foundation\Testing\TestCase as BaseTestCase;
 
@@ -10,11 +10,11 @@ abstract class TestCase extends BaseTestCase
 {
     use LazilyRefreshDatabase;
 
-    protected function actingAsAdministrator(): Admin
+    protected function actingAsAdministrator(): User
     {
-        $administrator = Admin::factory()->create();
+        $administrator = User::factory()->admin()->create();
 
-        $this->actingAs($administrator, 'admin');
+        $this->actingAs($administrator);
 
         return $administrator;
     }

@@ -4,7 +4,7 @@ namespace Tests\Unit\Actions\Admin;
 
 use App\Actions\Admin\CreateAdminAction;
 use App\Enums\RoleEnum;
-use App\Models\Admin;
+use App\Models\User;
 use Illuminate\Support\Facades\Hash;
 use Tests\TestCase;
 
@@ -14,9 +14,9 @@ class CreateAdminActionTest extends TestCase
     {
         $admin = CreateAdminAction::run(name: 'Alex Admin', email: 'alex@example.com', password: 'a-long-secret-1');
 
-        $saved = Admin::sole();
+        $saved = User::sole();
         $this->assertTrue($saved->is($admin));
-        $this->assertSame(['Alex Admin', 'alex@example.com', RoleEnum::ADMIN->value], [$saved->name, $saved->email, $saved->role]);
+        $this->assertSame(['Alex Admin', 'alex@example.com', RoleEnum::ADMIN], [$saved->name, $saved->email, $saved->role]);
         $this->assertNotSame('a-long-secret-1', $saved->password);
         $this->assertTrue(Hash::check('a-long-secret-1', $saved->password));
     }

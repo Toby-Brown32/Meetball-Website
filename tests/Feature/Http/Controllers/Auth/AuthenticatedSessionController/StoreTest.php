@@ -3,7 +3,6 @@
 namespace Tests\Feature\Http\Controllers\Auth\AuthenticatedSessionController;
 
 use App\Enums\RoleEnum;
-use App\Models\Admin;
 use App\Models\User;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
 use Tests\TestCase;
@@ -14,17 +13,17 @@ class StoreTest extends TestCase
 
     public function test_it_logs_an_admin_in_and_redirects_to_the_weekly_draw(): void
     {
-        $admin = Admin::factory()->create();
+        $admin = User::factory()->admin()->create();
 
         $this->post(route('admin.login.store'), ['email' => $admin->email, 'password' => 'password'])
             ->assertRedirect(route('admin.weekly_draw'));
 
-        $this->assertAuthenticatedAs($admin, 'admin');
+        $this->assertAuthenticatedAs($admin);
     }
 
     public function test_it_redirects_to_the_intended_page_after_login(): void
     {
-        $admin = Admin::factory()->create();
+        $admin = User::factory()->admin()->create();
 
         $this->get(route('admin.players.index'))->assertRedirect();
         $this->post(route('admin.login.store'), ['email' => $admin->email, 'password' => 'password'])
@@ -33,14 +32,14 @@ class StoreTest extends TestCase
 
     public function test_it_rejects_a_wrong_password(): void
     {
-        $admin = Admin::factory()->create();
+        $admin = User::factory()->admin()->create();
 
         $this->from(route('admin.login'))
             ->post(route('admin.login.store'), ['email' => $admin->email, 'password' => 'wrong-password'])
             ->assertRedirect(route('admin.login'))
             ->assertSessionHasErrors('email');
 
-        $this->assertGuest('admin');
+        $this->assertGuest();
     }
 
     public function test_it_rejects_an_unknown_email(): void
@@ -48,7 +47,7 @@ class StoreTest extends TestCase
         $this->post(route('admin.login.store'), ['email' => 'nobody@example.com', 'password' => 'password'])
             ->assertSessionHasErrors('email');
 
-        $this->assertGuest('admin');
+        $this->assertGuest();
     }
 
     public function test_it_requires_an_email_and_password(): void

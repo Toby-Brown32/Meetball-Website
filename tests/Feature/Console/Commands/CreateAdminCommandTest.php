@@ -4,7 +4,6 @@ namespace Tests\Feature\Console\Commands;
 
 use App\Actions\Admin\CreateAdminAction;
 use App\Enums\RoleEnum;
-use App\Models\Admin;
 use App\Models\User;
 use Tests\TestCase;
 
@@ -18,12 +17,12 @@ class CreateAdminCommandTest extends TestCase
             ->expectsOutputToContain('alex@example.com created')
             ->assertSuccessful();
 
-        $admin = Admin::sole();
-        $this->assertSame(['Alex Admin', RoleEnum::ADMIN->value], [$admin->name, $admin->role]);
+        $admin = User::sole();
+        $this->assertSame(['Alex Admin', RoleEnum::ADMIN], [$admin->name, $admin->role]);
 
         $this->post(route('admin.login.store'), ['email' => 'alex@example.com', 'password' => 'a-long-secret-1'])
             ->assertRedirect();
-        $this->assertAuthenticatedAs($admin, 'admin');
+        $this->assertAuthenticatedAs($admin);
         $this->get(route('admin.weekly_draw'))->assertOk();
     }
 
@@ -36,7 +35,7 @@ class CreateAdminCommandTest extends TestCase
             ->expectsQuestion('Confirm password', 'a-long-secret-1')
             ->assertSuccessful();
 
-        $this->assertSame('sam@example.com', Admin::sole()->email);
+        $this->assertSame('sam@example.com', User::sole()->email);
     }
 
     public function test_it_creates_the_admin_with_the_create_admin_action(): void
@@ -44,7 +43,7 @@ class CreateAdminCommandTest extends TestCase
         CreateAdminAction::shouldRun()
             ->once()
             ->with('Alex Admin', 'alex@example.com', 'a-long-secret-1')
-            ->andReturn(new Admin);
+            ->andReturn(new User);
 
         $this->artisan('admin:create', ['--name' => 'Alex Admin', '--email' => 'alex@example.com'])
             ->expectsQuestion('Password', 'a-long-secret-1')
@@ -59,7 +58,7 @@ class CreateAdminCommandTest extends TestCase
             ->expectsQuestion('Confirm password', 'different')
             ->assertFailed();
 
-        $this->assertSame(0, Admin::count());
+        $this->assertSame(0, User::count());
     }
 
     public function test_it_creates_nothing_and_fails_for_a_weak_password(): void
@@ -69,7 +68,7 @@ class CreateAdminCommandTest extends TestCase
             ->expectsQuestion('Confirm password', 'short')
             ->assertFailed();
 
-        $this->assertSame(0, Admin::count());
+        $this->assertSame(0, User::count());
     }
 
     public function test_it_creates_nothing_and_fails_for_a_malformed_uppercase_or_taken_email(): void

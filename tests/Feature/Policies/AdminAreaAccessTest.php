@@ -1,14 +1,14 @@
 <?php
 
-namespace Tests\Feature\Http\Middleware;
+namespace Tests\Feature\Policies;
 
 use App\Enums\RoleEnum;
-use App\Models\Admin;
 use App\Models\FootballMatch;
 use App\Models\Player;
+use App\Models\User;
 use Tests\TestCase;
 
-class AdminOnlyTest extends TestCase
+class AdminAreaAccessTest extends TestCase
 {
     /**
      * @return array<string, array{0: string, 1: string}>
@@ -53,7 +53,7 @@ class AdminOnlyTest extends TestCase
 
     public function test_it_forbids_a_logged_in_non_admin_on_every_admin_route(): void
     {
-        $this->actingAs(Admin::factory()->create(['role' => RoleEnum::USER->value]), 'admin');
+        $this->actingAs(User::factory()->create(['role' => RoleEnum::USER->value]));
 
         foreach ($this->adminRoutes() as $name => [$method, $url]) {
             $this->call($method, $url)->assertForbidden("Non-admin was not forbidden for: {$name}");
@@ -62,7 +62,9 @@ class AdminOnlyTest extends TestCase
 
     public function test_it_forbids_an_account_with_no_role(): void
     {
-        $this->actingAs(Admin::factory()->create(['role' => '']), 'admin');
+        $account = User::factory()->create();
+        User::query()->whereKey($account->id)->update(['role' => '']);
+        $this->actingAs($account->fresh());
 
         $this->get(route('admin.weekly_draw'))->assertForbidden();
     }
@@ -88,7 +90,7 @@ class AdminOnlyTest extends TestCase
 
     public function test_an_administrator_can_log_in_through_the_form_and_reach_admin_pages(): void
     {
-        $administrator = Admin::factory()->create();
+        $administrator = User::factory()->admin()->create();
 
         $this->post(route('admin.login.store'), ['email' => $administrator->email, 'password' => 'password'])
             ->assertRedirect(route('admin.weekly_draw'));
@@ -99,7 +101,7 @@ class AdminOnlyTest extends TestCase
 
     public function test_a_logged_out_administrator_is_sent_back_to_the_login_page(): void
     {
-        $administrator = Admin::factory()->create();
+        $administrator = User::factory()->admin()->create();
         $this->post(route('admin.login.store'), ['email' => $administrator->email, 'password' => 'password']);
 
         $this->post(route('admin.logout'));
@@ -109,7 +111,7 @@ class AdminOnlyTest extends TestCase
 
     public function test_a_non_admin_who_logs_in_through_the_form_is_forbidden_from_admin_pages(): void
     {
-        $account = Admin::factory()->create(['role' => RoleEnum::USER->value]);
+        $account = User::factory()->create(['role' => RoleEnum::USER->value]);
         $this->post(route('admin.login.store'), ['email' => $account->email, 'password' => 'password']);
 
         $this->get(route('admin.weekly_draw'))->assertForbidden();
