@@ -10,6 +10,25 @@ use Tests\TestCase;
 
 class UpdateMatchTest extends TestCase
 {
+    public function test_it_rejects_negative_or_non_numeric_goals_and_assists(): void
+    {
+        $this->actingAsAdministrator();
+        $match = FootballMatch::factory()->create();
+        $first = Player::factory()->create();
+        $second = Player::factory()->create();
+
+        $this->put(route('admin.matches.update', $match), [
+            'score' => ['salmon_goals' => 1, 'opponent' => 'Les Bleus', 'opponent_goals' => 0],
+            'players' => [
+                $first->id => ['team' => 'Salmons', 'played' => 1, 'goals' => '-1'],
+                $second->id => ['team' => 'Salmons', 'played' => 1, 'assists' => 'abc'],
+            ],
+            'selected' => [$first->id, $second->id],
+        ])->assertSessionHasErrors(['players.'.$first->id.'.goals', 'players.'.$second->id.'.assists']);
+
+        $this->assertSame(0, MatchPlayer::count());
+    }
+
     public function test_it_adds_one_missed_game_for_a_new_reserve(): void
     {
         $this->actingAsAdministrator();

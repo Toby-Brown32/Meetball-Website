@@ -89,6 +89,58 @@ class StoreMatchPlayerStatsTest extends TestCase
         $this->assertSame(0, $row->assists);
     }
 
+    public function test_it_saves_goals_and_assists_and_treats_blank_boxes_as_zero(): void
+    {
+        $this->actingAsAdministrator();
+        $match = FootballMatch::factory()->create();
+        $scorer = Player::factory()->create();
+        $blank = Player::factory()->create();
+
+        $this->post(route('admin.stats_inputter.store'), [
+            'match_id' => $match->id,
+            'players' => [
+                $scorer->id => ['team' => 'Salmons', 'played' => 1, 'goals' => '3', 'assists' => '0'],
+                $blank->id => ['team' => 'Salmons', 'played' => 1, 'goals' => '', 'assists' => ''],
+            ],
+            'selected' => [$scorer->id, $blank->id],
+        ])->assertSessionHasNoErrors();
+
+        $scorerRow = MatchPlayer::where('player_id', $scorer->id)->sole();
+        $blankRow = MatchPlayer::where('player_id', $blank->id)->sole();
+        $this->assertSame([3, 0], [$scorerRow->goals, $scorerRow->assists]);
+        $this->assertSame([0, 0], [$blankRow->goals, $blankRow->assists]);
+    }
+
+    public function test_it_rejects_negative_or_non_numeric_goals_and_assists_and_saves_nothing(): void
+    {
+        $this->actingAsAdministrator();
+        $match = FootballMatch::factory()->create();
+        $negativeGoals = Player::factory()->create();
+        $textGoals = Player::factory()->create();
+        $negativeAssists = Player::factory()->create();
+        $decimalAssists = Player::factory()->create();
+        $valid = Player::factory()->create();
+
+        $this->post(route('admin.stats_inputter.store'), [
+            'match_id' => $match->id,
+            'players' => [
+                $negativeGoals->id => ['team' => 'Salmons', 'played' => 1, 'goals' => '-1'],
+                $textGoals->id => ['team' => 'Salmons', 'played' => 1, 'goals' => 'abc'],
+                $negativeAssists->id => ['team' => 'Salmons', 'played' => 1, 'assists' => '-2'],
+                $decimalAssists->id => ['team' => 'Salmons', 'played' => 1, 'assists' => '1.5'],
+                $valid->id => ['team' => 'Salmons', 'played' => 1, 'goals' => '2'],
+            ],
+            'selected' => [$negativeGoals->id, $textGoals->id, $negativeAssists->id, $decimalAssists->id, $valid->id],
+        ])->assertSessionHasErrors([
+            'players.'.$negativeGoals->id.'.goals',
+            'players.'.$textGoals->id.'.goals',
+            'players.'.$negativeAssists->id.'.assists',
+            'players.'.$decimalAssists->id.'.assists',
+        ])->assertSessionDoesntHaveErrors(['players.'.$valid->id.'.goals']);
+
+        $this->assertSame(0, MatchPlayer::count());
+    }
+
     public function test_it_records_the_player_of_the_match_on_both_the_appearance_and_the_match(): void
     {
         $this->actingAsAdministrator();

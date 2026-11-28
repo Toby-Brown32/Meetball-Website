@@ -98,7 +98,7 @@ class AdminController extends Controller
         $validated = $request->validated();
 
         $matchId = $validated['match_id'];
-        $players = $validated['players'];
+        $players = $validated['players'] ?? [];
         $selected = $validated['selected'];
 
         $match = FootballMatch::find($matchId);
@@ -297,6 +297,11 @@ class AdminController extends Controller
             'player_of_match_id' => 'nullable|integer|exists:players,id',
             'players' => 'array',
             'players.*' => 'array',
+            'players.*.team' => 'nullable|string',
+            'players.*.played' => 'nullable',
+            'players.*.reserve' => 'nullable',
+            'players.*.goals' => 'nullable|integer|min:0',
+            'players.*.assists' => 'nullable|integer|min:0',
             'selected' => 'array',
         ]);
 
