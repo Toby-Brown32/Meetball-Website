@@ -1,15 +1,15 @@
 <?php
 
-namespace Tests\Unit\Actions\LeagueTable;
+namespace Tests\Unit\Support;
 
-use App\Actions\LeagueTable\GetLeagueTableColumns;
+use App\Support\LeagueTableColumns;
 use Tests\TestCase;
 
-class GetLeagueTableColumnsTest extends TestCase
+class LeagueTableColumnsTest extends TestCase
 {
-    public function test_it_returns_the_team_columns_by_default(): void
+    public function test_it_returns_the_team_columns(): void
     {
-        $columns = (new GetLeagueTableColumns)();
+        $columns = LeagueTableColumns::for(false);
 
         $this->assertSame(
             ['Team', 'Played', 'Won', 'Drawn', 'Lost', 'GF', 'GA', 'GD', 'Points'],
@@ -23,7 +23,7 @@ class GetLeagueTableColumnsTest extends TestCase
 
     public function test_it_returns_the_team_columns_when_players_is_false(): void
     {
-        $columns = (new GetLeagueTableColumns)(false);
+        $columns = LeagueTableColumns::for(false);
 
         $this->assertSame('Team', $columns[0]['label']);
         $this->assertArrayNotHasKey('render', $columns[0]);
@@ -31,7 +31,7 @@ class GetLeagueTableColumnsTest extends TestCase
 
     public function test_it_hides_the_detail_columns_below_the_large_breakpoint(): void
     {
-        $columns = (new GetLeagueTableColumns)(false);
+        $columns = LeagueTableColumns::for(false);
 
         $hidden = array_column(array_filter($columns, fn (array $column): bool => ($column['hideBelowLg'] ?? false) === true), 'label');
         $this->assertSame(['Drawn', 'Lost', 'GF', 'GA'], array_values($hidden));
@@ -39,7 +39,7 @@ class GetLeagueTableColumnsTest extends TestCase
 
     public function test_it_returns_the_player_columns_when_players_is_true(): void
     {
-        $columns = (new GetLeagueTableColumns)(true);
+        $columns = LeagueTableColumns::for(true);
 
         $this->assertSame(['Player', 'Played', 'Wins', 'Points'], array_column($columns, 'label'));
         $this->assertSame(['player', 'played', 'wins', 'points'], array_column($columns, 'key'));
@@ -48,7 +48,7 @@ class GetLeagueTableColumnsTest extends TestCase
 
     public function test_the_player_column_links_to_the_profile_when_the_row_has_an_id(): void
     {
-        $column = (new GetLeagueTableColumns)(true)[0];
+        $column = LeagueTableColumns::for(true)[0];
 
         $html = $column['render'](['player_id' => 1, 'player' => 'Test Player']);
 
@@ -60,14 +60,14 @@ class GetLeagueTableColumnsTest extends TestCase
 
     public function test_the_player_column_renders_plain_text_when_the_row_has_no_id(): void
     {
-        $column = (new GetLeagueTableColumns)(true)[0];
+        $column = LeagueTableColumns::for(true)[0];
 
         $this->assertSame('Test Player', $column['render'](['player' => 'Test Player']));
     }
 
     public function test_the_player_column_escapes_html_in_names(): void
     {
-        $column = (new GetLeagueTableColumns)(true)[0];
+        $column = LeagueTableColumns::for(true)[0];
 
         $linked = $column['render'](['player_id' => 1, 'player' => '<script>alert(1)</script>']);
         $plain = $column['render'](['player' => '<b>Bold</b>']);

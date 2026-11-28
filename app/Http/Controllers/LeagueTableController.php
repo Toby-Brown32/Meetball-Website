@@ -2,55 +2,49 @@
 
 namespace App\Http\Controllers;
 
-use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 use App\Models\Season;
-use App\Actions\LeagueTable\CalculatePlayerLeagueTable;
-use App\Actions\LeagueTable\CalculateTeamLeagueTable;
-use App\Actions\LeagueTable\GetLeagueTableColumns;
+use App\Services\LeagueTable\LeagueTableService;
+use App\Support\LeagueTableColumns;
+use App\Support\SeasonFilter;
+use Illuminate\Http\Request;
 
 class LeagueTableController extends Controller
 {
     /**
      * Show the league table page.
      *
-     * @param \Illuminate\Http\Request $request
      * @return \Illuminate\View\View
      */
-    public function index(Request $request)
+    public function index(Request $request, LeagueTableService $leagueTable)
     {
         $season = $request->input('season_id') ?? Season::orderByDesc('start_date')->first()?->id;
         $seasons = Season::orderByDesc('start_date')->get();
         $type = $request->input('type', 'teams');
 
         if ($type === 'players') {
-            return $this->playersLeagueTable($request, $season, $seasons);
+            return $this->playersLeagueTable($request, $season, $seasons, $leagueTable);
         }
 
-        $calculateTable = new CalculateTeamLeagueTable();
-        $table = $calculateTable($season);
+        $table = $leagueTable->teamTable(SeasonFilter::fromInput($season));
 
-        $isPlayers = false;
-        $getColumns = new GetLeagueTableColumns();
-        $columns = $getColumns($isPlayers);
+        $columns = LeagueTableColumns::for(false);
+
         return view('public.league_table', compact('table', 'season', 'seasons', 'type', 'columns'));
     }
 
     /**
      * Show the players league table page.
      *
-     * @param \Illuminate\Http\Request $request
-     * @param int $season
-     * @param \Illuminate\Support\Collection $seasons
+     * @param  int  $season
+     * @param  \Illuminate\Support\Collection  $seasons
      * @return \Illuminate\View\View
      */
-    public function playersLeagueTable(Request $request, $season, $seasons)
+    public function playersLeagueTable(Request $request, $season, $seasons, LeagueTableService $leagueTable)
     {
-        $calculateTable = new CalculatePlayerLeagueTable();
-        $table = $calculateTable($season);
+        $table = $leagueTable->playerTable(SeasonFilter::fromInput($season));
 
-        $getColumns = new GetLeagueTableColumns();
-        $columns = $getColumns(true);
+        $columns = LeagueTableColumns::for(true);
+
         return view('public.players_league_table', compact('table', 'season', 'seasons', 'columns'));
     }
 }

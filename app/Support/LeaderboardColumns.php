@@ -1,13 +1,13 @@
 <?php
 
-namespace App\Actions\Leaderboard;
+namespace App\Support;
 
-class GetLeaderboardColumns
+class LeaderboardColumns
 {
     /**
-     * Defines the table columns for a given leaderboard stat.
+     * @return array<int, array<string, mixed>>
      */
-    public function __invoke(string $stat): array
+    public static function forStat(string $stat): array
     {
         $columns = [
             [
@@ -17,7 +17,7 @@ class GetLeaderboardColumns
                 'class' => 'font-semibold text-blue-300',
                 'render' => function ($row, $i) {
                     return $i + 1;
-                }
+                },
             ],
             [
                 'label' => 'Name',
@@ -25,21 +25,20 @@ class GetLeaderboardColumns
                 'align' => 'left',
                 'class' => 'font-medium',
                 'render' => function ($row) {
-                    // Render as a link to the player's profile.
                     $url = route('players.show', $row->id);
-                    $name = e($row->forename . ' ' . $row->surname);
-                    return '<a href="' . $url . '" class="text-[#EAD63D] hover:underline">' . $name . '</a>';
-                }
+                    $name = e($row->forename.' '.$row->surname);
+
+                    return '<a href="'.$url.'" class="text-[#EAD63D] hover:underline">'.$name.'</a>';
+                },
             ],
         ];
 
-        // Stat-specific columns.
         if ($stat === 'matches_played') {
             $columns[] = [
                 'label' => 'Matches Played',
                 'key' => 'played',
                 'align' => 'right',
-                'class' => 'font-bold text-blue-200'
+                'class' => 'font-bold text-blue-200',
             ];
             $columns[] = [
                 'label' => 'Played %',
@@ -47,17 +46,18 @@ class GetLeaderboardColumns
                 'align' => 'right',
                 'class' => 'text-gray-300',
                 'render' => function ($row) {
-                    return $row->played_pct . '%';
-                }
+                    return $row->played_pct.'%';
+                },
             ];
         } else {
             $columns[] = [
                 'label' => ucfirst(str_replace('_', ' ', $stat)),
                 'key' => $stat,
                 'align' => 'right',
-                'class' => 'font-bold'
+                'class' => 'font-bold',
             ];
         }
+
         return $columns;
     }
 }
