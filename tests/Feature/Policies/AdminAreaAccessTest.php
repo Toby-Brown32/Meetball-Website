@@ -33,8 +33,6 @@ class AdminAreaAccessTest extends TestCase
             'matches destroy' => ['DELETE', route('admin.matches.destroy', $match)],
             'weekly draw show' => ['GET', route('admin.weekly_draw')],
             'weekly draw draw' => ['POST', route('admin.weekly_draw')],
-            'stats inputter show' => ['GET', route('admin.stats_inputter')],
-            'stats inputter store' => ['POST', route('admin.stats_inputter.store')],
             'legacy add players show' => ['GET', route('admin.add_players')],
             'legacy add players store' => ['POST', route('admin.add_players.store')],
             'new season show' => ['GET', route('admin.new_season')],

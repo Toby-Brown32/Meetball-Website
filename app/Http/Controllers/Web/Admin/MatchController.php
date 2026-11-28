@@ -12,6 +12,7 @@ use App\Http\Requests\Web\Admin\MatchController\PutUpdateRequest;
 use App\Models\FootballMatch;
 use App\Models\Player;
 use App\Models\Season;
+use App\Services\Stats\MatchSheetService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
@@ -55,7 +56,7 @@ class MatchController extends BaseWebController
         return redirect()->back()->with('success', 'Match added successfully');
     }
 
-    public function edit(FootballMatch $match): View
+    public function edit(FootballMatch $match, MatchSheetService $matchSheets): View
     {
         $match->load('season');
         $players = Player::orderBy('surname')->orderBy('forename')->get();
@@ -67,11 +68,11 @@ class MatchController extends BaseWebController
 
         $players->each(fn (Player $player) => $player->setRelation('appearance', $matchPlayers[$player->id] ?? null));
 
-        $isLemonsMatch = $match->lemon_goals !== null || ($match->bleu_goals === null && $matchPlayers->contains('team', 'Lemons'));
-        $currentOpponent = $match->green_goals !== null ? 'Greens' : ($isLemonsMatch ? 'Lemons' : 'Les Bleus');
-        $currentOpponentGoals = $match->green_goals !== null ? $match->green_goals : ($match->lemon_goals !== null ? $match->lemon_goals : ($match->bleu_goals ?? 0));
+        $currentOpponent = $matchSheets->opponentFor($match, $matchPlayers);
+        $currentOpponentGoals = $matchSheets->opponentGoalsFor($match);
+        $sheet = $matchSheets->sheet($match, $players, $currentOpponent, $currentOpponentGoals, (array) old());
 
-        return view('admin.matches.edit', compact('match', 'players', 'matchPlayers', 'currentOpponent', 'currentOpponentGoals'));
+        return view('admin.matches.edit', compact('match', 'players', 'matchPlayers', 'currentOpponent', 'currentOpponentGoals', 'sheet'));
     }
 
     public function update(PutUpdateRequest $request, FootballMatch $match): RedirectResponse

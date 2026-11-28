@@ -57,9 +57,9 @@ class EditTest extends TestCase
         $greens = FootballMatch::factory()->create(['salmon_goals' => 0, 'green_goals' => 5, 'lemon_goals' => null, 'bleu_goals' => null]);
         $bleus = FootballMatch::factory()->create(['salmon_goals' => 1, 'bleu_goals' => 1, 'lemon_goals' => null, 'green_goals' => null]);
 
-        $this->get(route('admin.matches.edit', $lemons))->assertSeeText('Salmons 3')->assertSeeText('Lemons 2');
-        $this->get(route('admin.matches.edit', $greens))->assertSeeText('Salmons 0')->assertSeeText('Greens 5');
-        $this->get(route('admin.matches.edit', $bleus))->assertSeeText('Salmons 1')->assertSeeText('Les Bleus 1');
+        $this->get(route('admin.matches.edit', $lemons))->assertViewHas('sheet', fn ($sheet) => $sheet['score'] === ['salmons' => 3, 'opponent' => 'Lemons', 'opponentGoals' => 2]);
+        $this->get(route('admin.matches.edit', $greens))->assertViewHas('sheet', fn ($sheet) => $sheet['score'] === ['salmons' => 0, 'opponent' => 'Greens', 'opponentGoals' => 5]);
+        $this->get(route('admin.matches.edit', $bleus))->assertViewHas('sheet', fn ($sheet) => $sheet['score'] === ['salmons' => 1, 'opponent' => 'Les Bleus', 'opponentGoals' => 1]);
     }
 
     public function test_it_returns_not_found_for_an_unknown_match(): void
@@ -111,5 +111,71 @@ class EditTest extends TestCase
         $this->withSession(['success' => 'Lineup saved as the match. Enter the score, goals and assists.'])
             ->get(route('admin.matches.edit', $match))
             ->assertSeeText('Lineup saved as the match. Enter the score, goals and assists.');
+    }
+
+    public function test_it_gives_the_sheet_one_row_per_player_with_their_status_team_and_stats(): void
+    {
+        $this->actingAsAdministrator();
+        $season = Season::factory()->create();
+        $match = FootballMatch::factory()->for($season)->create(['salmon_goals' => 2, 'lemon_goals' => 1, 'bleu_goals' => null, 'green_goals' => null]);
+        $scorer = Player::factory()->create(['forename' => 'Ann', 'surname' => 'Abel']);
+        $reserve = Player::factory()->create(['forename' => 'Bob', 'surname' => 'Brown', 'missed_games' => 3]);
+        $benched = Player::factory()->create(['forename' => 'Cat', 'surname' => 'Clark']);
+        MatchPlayer::factory()->played()->for($match, 'match')->for($season)->for($scorer)->create(['team' => 'Salmons', 'goals' => 2, 'assists' => 1]);
+        MatchPlayer::factory()->reserve()->for($match, 'match')->for($season)->for($reserve)->create(['team' => null]);
+
+        $this->get(route('admin.matches.edit', $match))
+            ->assertViewHas('sheet', fn ($sheet) => collect($sheet['players'])->map(fn ($row) => [$row['id'], $row['status'], $row['team'], $row['goals'], $row['assists']])->all() === [
+                [$scorer->id, 'played', 'Salmons', 2, 1],
+                [$reserve->id, 'reserve', null, 0, 0],
+                [$benched->id, 'out', null, 0, 0],
+            ]);
+    }
+
+    public function test_the_sheet_posts_the_fields_the_update_expects(): void
+    {
+        $this->actingAsAdministrator();
+        $match = FootballMatch::factory()->create();
+
+        $this->get(route('admin.matches.edit', $match))
+            ->assertSee('action="'.route('admin.matches.update', $match).'"', false)
+            ->assertSee('name="_method" value="PUT"', false)
+            ->assertSee('name="player_of_match_id"', false)
+            ->assertSee('name="score[salmon_goals]"', false)
+            ->assertSee('name="score[opponent]"', false)
+            ->assertSee('name="score[opponent_goals]"', false)
+            ->assertSee('name="selected[]"', false)
+            ->assertSee('Save match')
+            ->assertSee('action="'.route('admin.matches.destroy', $match).'"', false)
+            ->assertSeeText('Delete this match');
+    }
+
+    public function test_it_restores_what_was_typed_when_a_save_is_rejected(): void
+    {
+        $this->actingAsAdministrator();
+        $match = FootballMatch::factory()->create(['salmon_goals' => 0]);
+        $player = Player::factory()->create();
+
+        $this->withSession(['_old_input' => [
+            'score' => ['salmon_goals' => '4', 'opponent' => 'Greens', 'opponent_goals' => '2'],
+            'selected' => [(string) $player->id],
+            'players' => [$player->id => ['team' => 'Salmons', 'played' => '1', 'goals' => '3', 'assists' => '1']],
+        ]])
+            ->get(route('admin.matches.edit', $match))
+            ->assertViewHas('sheet', fn ($sheet) => $sheet['score'] === ['salmons' => 4, 'opponent' => 'Greens', 'opponentGoals' => 2]
+                && $sheet['players'][0]['goals'] === 3
+                && $sheet['players'][0]['status'] === 'played');
+    }
+
+    public function test_it_lists_why_a_save_was_rejected(): void
+    {
+        $this->actingAsAdministrator();
+        $match = FootballMatch::factory()->create();
+
+        $this->from(route('admin.matches.edit', $match))
+            ->followingRedirects()
+            ->put(route('admin.matches.update', $match), ['score' => ['opponent' => 'Strangers', 'salmon_goals' => -1, 'opponent_goals' => 'abc']])
+            ->assertSee("This couldn't be saved", false)
+            ->assertSee('score.opponent is invalid.', false);
     }
 }
