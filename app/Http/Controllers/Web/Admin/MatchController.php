@@ -22,6 +22,7 @@ class MatchController extends BaseWebController
     {
         $seasonId = $request->seasonId();
         $matches = FootballMatch::with('season')
+            ->withCount('players')
             ->when($seasonId, fn ($q) => $q->where('season_id', $seasonId))
             ->orderByDesc('match_date')
             ->get();
@@ -64,7 +65,12 @@ class MatchController extends BaseWebController
             ->get()
             ->keyBy('player_id');
 
-        return view('admin.matches.edit', compact('match', 'players', 'matchPlayers'));
+        $players->each(fn (Player $player) => $player->setRelation('appearance', $matchPlayers[$player->id] ?? null));
+
+        $currentOpponent = $match->green_goals !== null ? 'Greens' : ($match->lemon_goals !== null ? 'Lemons' : 'Les Bleus');
+        $currentOpponentGoals = $match->green_goals !== null ? $match->green_goals : ($match->lemon_goals !== null ? $match->lemon_goals : ($match->bleu_goals ?? 0));
+
+        return view('admin.matches.edit', compact('match', 'players', 'matchPlayers', 'currentOpponent', 'currentOpponentGoals'));
     }
 
     public function update(PutUpdateRequest $request, FootballMatch $match): RedirectResponse

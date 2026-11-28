@@ -73,7 +73,7 @@
 
 				<div class="flex items-center justify-between mb-4 text-sm text-gray-300">
 					<span>
-						<strong>{{ \DB::table('match_player')->where('match_id', $match->id)->count() }}</strong> players
+						<strong>{{ $match->players_count }}</strong> players
 					</span>
 				</div>
 

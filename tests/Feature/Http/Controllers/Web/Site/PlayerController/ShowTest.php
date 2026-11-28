@@ -25,6 +25,24 @@ class ShowTest extends TestCase
             ->assertSeeText('AL');
     }
 
+    public function test_it_splits_the_stat_list_into_two_halves_with_the_larger_half_first(): void
+    {
+        $player = Player::factory()->create();
+
+        $this->get(route('players.show', $player))
+            ->assertViewHas('firstHalf', fn (array $half) => count($half) === 10 && $half[0]['label'] === 'Matches Played' && $half[9]['label'] === 'Team Goals For')
+            ->assertViewHas('secondHalf', fn (array $half) => count($half) === 9 && $half[0]['label'] === 'Team Goals Against' && $half[8]['label'] === 'Matches Missed');
+    }
+
+    public function test_it_offers_every_other_player_in_the_compare_menu_but_not_the_one_being_shown(): void
+    {
+        $shown = Player::factory()->create(['forename' => 'Shown', 'surname' => 'Player']);
+        $other = Player::factory()->create(['forename' => 'Other', 'surname' => 'Player']);
+
+        $this->get(route('players.show', $shown))
+            ->assertViewHas('playerItems', fn ($items) => $items->all() === [['value' => (string) $other->id, 'label' => 'Other Player']]);
+    }
+
     public function test_it_returns_not_found_for_an_unknown_player(): void
     {
         $this->get(route('players.show', 999999))->assertNotFound();

@@ -17,15 +17,6 @@
 <body class="min-h-full bg-gray-900 text-white flex flex-col">
 
     <header class="border-b border-white/20 bg-[#EAD63D] text-[#50482D] w-full">
-        @php
-            $navBase = 'inline-flex items-center rounded-lg px-3 py-2 text-sm font-medium transition-colors';
-            $navActive = 'bg-[#50482D]/15 text-[#3F3923] ring-1 ring-[#50482D]/20';
-            $navInactive = 'text-[#50482D] hover:bg-[#50482D]/10 hover:text-[#3F3923]';
-
-            $mobileNavBase = 'block w-full rounded-lg px-3 py-2 text-sm font-medium transition-colors';
-            $mobileNavActive = 'bg-[#50482D]/15 text-[#3F3923] ring-1 ring-[#50482D]/20';
-            $mobileNavInactive = 'text-[#50482D] hover:bg-[#50482D]/10 hover:text-[#3F3923]';
-        @endphp
         <div class="w-full px-4 sm:px-6 lg:px-8">
             <div class="flex h-16 items-center justify-between w-full relative">
 
@@ -37,21 +28,21 @@
                 </div>
 
                 <nav class="hidden md:flex items-center gap-2 absolute left-1/2 top-0 h-16 -translate-x-1/2">
-                    <a href="{{ route('dashboard') }}" class="{{ $navBase }} {{ request()->routeIs('dashboard') ? $navActive : $navInactive }}">
+                    <x-nav-link :href="route('dashboard')" pattern="dashboard">
                         Dashboard
-                    </a>
-                    <a href="{{ route('matches.index') }}" class="{{ $navBase }} {{ request()->routeIs('matches.*') ? $navActive : $navInactive }}">
+                    </x-nav-link>
+                    <x-nav-link :href="route('matches.index')" pattern="matches.*">
                         Matches
-                    </a>
-                    <a href="{{ route('leaderboard.index') }}" class="{{ $navBase }} {{ request()->routeIs('leaderboard.*') ? $navActive : $navInactive }}">
+                    </x-nav-link>
+                    <x-nav-link :href="route('leaderboard.index')" pattern="leaderboard.*">
                         Leaderboards
-                    </a>
-                    <a href="{{ route('league.table') }}" class="{{ $navBase }} {{ request()->routeIs('league.table') ? $navActive : $navInactive }}">
+                    </x-nav-link>
+                    <x-nav-link :href="route('league.table')" pattern="league.table">
                         League Table
-                    </a>
-                    <a href="{{ route('players.index') }}" class="{{ $navBase }} {{ request()->routeIs('players.*') ? $navActive : $navInactive }}">
+                    </x-nav-link>
+                    <x-nav-link :href="route('players.index')" pattern="players.*">
                         Players
-                    </a>
+                    </x-nav-link>
                 </nav>
 
                 <div class="hidden md:flex absolute right-0 top-0 h-16 pr-4 items-center">
@@ -86,21 +77,21 @@
             style="min-height: 0;"
         >
             <nav class="px-4 py-4 space-y-2">
-                <a href="{{ route('dashboard') }}" @click="mobileOpen = false" class="{{ $mobileNavBase }} {{ request()->routeIs('dashboard') ? $mobileNavActive : $mobileNavInactive }}">
+                <x-nav-link :href="route('dashboard')" pattern="dashboard" mobile @click="mobileOpen = false">
                     Dashboard
-                </a>
-                <a href="{{ route('matches.index') }}" @click="mobileOpen = false" class="{{ $mobileNavBase }} {{ request()->routeIs('matches.*') ? $mobileNavActive : $mobileNavInactive }}">
+                </x-nav-link>
+                <x-nav-link :href="route('matches.index')" pattern="matches.*" mobile @click="mobileOpen = false">
                     Matches
-                </a>
-                <a href="{{ route('leaderboard.index') }}" @click="mobileOpen = false" class="{{ $mobileNavBase }} {{ request()->routeIs('leaderboard.*') ? $mobileNavActive : $mobileNavInactive }}">
+                </x-nav-link>
+                <x-nav-link :href="route('leaderboard.index')" pattern="leaderboard.*" mobile @click="mobileOpen = false">
                     Leaderboards
-                </a>
-                <a href="{{ route('league.table') }}" @click="mobileOpen = false" class="{{ $mobileNavBase }} {{ request()->routeIs('league.table') ? $mobileNavActive : $mobileNavInactive }}">
+                </x-nav-link>
+                <x-nav-link :href="route('league.table')" pattern="league.table" mobile @click="mobileOpen = false">
                     League Table
-                </a>
-                <a href="{{ route('players.index') }}" @click="mobileOpen = false" class="{{ $mobileNavBase }} {{ request()->routeIs('players.*') ? $mobileNavActive : $mobileNavInactive }}">
+                </x-nav-link>
+                <x-nav-link :href="route('players.index')" pattern="players.*" mobile @click="mobileOpen = false">
                     Players
-                </a>
+                </x-nav-link>
             </nav>
         </div>
     </header>

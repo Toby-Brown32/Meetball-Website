@@ -11,6 +11,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property array<int, string> $guaranteed_reasons Set by the weekly draw.
  * @property string|null $guaranteed_reason Set by the weekly draw.
  * @property bool $is_reserve_overflow Set by the weekly draw.
+ * @property-read object{team: string|null, played: int|bool, reserve: int|bool, goals: int, assists: int, player_of_match: int|bool, season_id: int} $pivot The appearance row when loaded through a match.
  */
 class Player extends BaseModel
 {

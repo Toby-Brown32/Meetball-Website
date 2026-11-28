@@ -7,13 +7,21 @@ use Illuminate\View\Component;
 class DataTable extends Component
 {
     public $rows;
+
     public $columns;
+
     public $highlightFirst;
+
     public $striped;
+
     public $tableClass;
+
     public $theadClass;
+
     public $tbodyClass;
+
     public $rowClass;
+
     public $cellClass;
 
     /**
@@ -41,6 +49,26 @@ class DataTable extends Component
         $this->tbodyClass = $tbodyClass;
         $this->rowClass = $rowClass;
         $this->cellClass = $cellClass;
+    }
+
+    /**
+     * @param  array<string, mixed>  $column
+     */
+    public function visibilityClass(array $column): string
+    {
+        if (! empty($column['hideOnMobile'])) {
+            return 'hidden sm:table-cell';
+        }
+
+        if (! empty($column['hideBelowMd'])) {
+            return 'hidden md:table-cell';
+        }
+
+        if (! empty($column['hideBelowLg'])) {
+            return 'hidden lg:table-cell';
+        }
+
+        return '';
     }
 
     /**

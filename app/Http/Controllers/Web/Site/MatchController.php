@@ -5,7 +5,9 @@ namespace App\Http\Controllers\Web\Site;
 use App\Http\Controllers\Web\BaseWebController;
 use App\Http\Requests\Web\Site\MatchController\GetIndexRequest;
 use App\Models\FootballMatch;
+use App\Models\Player;
 use App\Models\Season;
+use Illuminate\Support\Collection;
 use Illuminate\View\View;
 
 class MatchController extends BaseWebController
@@ -44,8 +46,26 @@ class MatchController extends BaseWebController
                 ->orderBy('reserve');
         }]);
 
+        /** @var Collection<int, Player> $squad */
+        $squad = $match->players;
+
+        $goalScorers = $squad
+            ->filter(fn (Player $player) => $player->pivot->goals > 0)
+            ->sortByDesc(fn (Player $player) => $player->pivot->goals);
+        $assistProviders = $squad
+            ->filter(fn (Player $player) => $player->pivot->assists > 0)
+            ->sortByDesc(fn (Player $player) => $player->pivot->assists);
+        $playedPlayers = $squad
+            ->filter(fn (Player $player) => $player->pivot->played == 1)
+            ->groupBy(fn (Player $player) => $player->pivot->team);
+        $reservePlayers = $squad->filter(fn (Player $player) => $player->pivot->reserve == 1);
+
         return view('matches.show')->with([
             'match' => $match,
+            'goalScorers' => $goalScorers,
+            'assistProviders' => $assistProviders,
+            'playedPlayers' => $playedPlayers,
+            'reservePlayers' => $reservePlayers,
         ]);
     }
 }

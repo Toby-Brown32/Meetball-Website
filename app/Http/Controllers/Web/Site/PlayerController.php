@@ -58,6 +58,14 @@ class PlayerController extends BaseWebController
         ];
 
         // Only use 6 relevant stats for radar chart, normalized to percentage of max for each stat
+        $half = (int) ceil(count($statList) / 2);
+        $firstHalf = array_slice($statList, 0, $half);
+        $secondHalf = array_slice($statList, $half);
+        $playerItems = collect($allPlayers)
+            ->filter(fn ($otherPlayer) => $otherPlayer->id !== $player->id)
+            ->map(fn ($otherPlayer) => ['value' => (string) $otherPlayer->id, 'label' => $otherPlayer->forename.' '.$otherPlayer->surname])
+            ->values();
+
         $radarLabels = ['Goals', 'Assists', 'Points/Match', 'PotM', 'Appearances'];
         $radarKeys = ['player_goals', 'player_assists', 'points_per_game', 'player_of_match', 'matches_played'];
         $maxStats = $playerStats->radarMaxStats($seasonFilter);
@@ -106,6 +114,9 @@ class PlayerController extends BaseWebController
             'player',
             'stats',
             'statList',
+            'firstHalf',
+            'secondHalf',
+            'playerItems',
             'seasons',
             'seasonId',
             'allPlayers',

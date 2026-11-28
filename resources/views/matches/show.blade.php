@@ -60,11 +60,6 @@
             </div>
         @endif
 
-        @php
-            $goalScorers = $match->players->filter(function($player) { return $player->pivot->goals > 0; })->sortByDesc(function($player) { return $player->pivot->goals; });
-            $assistProviders = $match->players->filter(function($player) { return $player->pivot->assists > 0; })->sortByDesc(function($player) { return $player->pivot->assists; });
-        @endphp
-
         @if($goalScorers->count() > 0 || $assistProviders->count() > 0)
             <div class="mb-8">
                 <h3 class="text-xl font-bold text-white mb-4">
@@ -115,11 +110,6 @@
                 </div>
             </div>
         @endif
-
-        @php
-            $playedPlayers = $match->players->filter(function($player) { return $player->pivot->played == 1; })->groupBy(function($player) { return $player->pivot->team; });
-            $reservePlayers = $match->players->filter(function($player) { return $player->pivot->reserve == 1; });
-        @endphp
 
         <div class="border-t border-gray-600 pt-6">
             <h3 class="text-xl font-bold text-white mb-4">
