@@ -3,6 +3,7 @@
 namespace App\Services\Draw;
 
 use App\Enums\DraftSlotEnum;
+use App\Models\FootballMatch;
 use App\Models\PlannedGame;
 use App\Models\Player;
 use App\Models\Season;
@@ -11,9 +12,36 @@ use Illuminate\Support\Collection;
 
 class PlannedGameService
 {
-    public function forGameOn(CarbonInterface $gameOn): ?PlannedGame
+    public function openGame(): ?PlannedGame
     {
-        return PlannedGame::query()->whereDate('game_on', $gameOn->toDateString())->first();
+        $latestMatchDate = $this->latestMatchDate();
+
+        return PlannedGame::query()
+            ->whereNull('match_id')
+            ->when($latestMatchDate !== null, fn ($query) => $query->whereDate('game_on', '>', $latestMatchDate))
+            ->orderByDesc('game_on')
+            ->first();
+    }
+
+    public function canDrawOn(string $date, ?PlannedGame $movingGame = null): bool
+    {
+        $latestMatchDate = $this->latestMatchDate();
+
+        if ($latestMatchDate !== null && $date <= $latestMatchDate) {
+            return false;
+        }
+
+        return ! PlannedGame::query()
+            ->whereDate('game_on', $date)
+            ->when($movingGame !== null, fn ($query) => $query->whereKeyNot($movingGame?->getKey()))
+            ->exists();
+    }
+
+    private function latestMatchDate(): ?string
+    {
+        $latestMatchDate = FootballMatch::query()->max('match_date');
+
+        return is_string($latestMatchDate) ? substr($latestMatchDate, 0, 10) : null;
     }
 
     public function canFinalise(?PlannedGame $game): bool

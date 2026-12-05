@@ -1,15 +1,15 @@
 <a href="{{ route('matches.show', $match) }}" class="group flex h-full flex-col overflow-hidden rounded-2xl ring-1 ring-white/10 transition duration-200 hover:-translate-y-0.5 hover:ring-white/40">
-    <div class="relative {{ $opponent->fillClasses() }}">
-        <div class="absolute inset-0 {{ \App\Enums\TeamsEnum::SALMONS->fillClasses() }}" style="clip-path: {{ $boltClipPath }}" aria-hidden="true"></div>
+    <div class="relative {{ $awayTeam->fillClasses() }}">
+        <div class="absolute inset-0 {{ $homeTeam->fillClasses() }}" style="clip-path: {{ $boltClipPath }}" aria-hidden="true"></div>
 
         <div class="relative flex items-end justify-between gap-4 px-5 pb-4 pt-4">
             <div>
-                <p class="text-sm font-bold">Salmons</p>
-                <p class="font-display text-6xl font-extrabold leading-none tabular-nums">{{ $salmonGoals }}</p>
+                <p class="text-sm font-bold">{{ $homeTeam->value }}</p>
+                <p class="font-display text-6xl font-extrabold leading-none tabular-nums">{{ $homeGoals }}</p>
             </div>
             <div class="text-right">
-                <p class="text-sm font-bold">{{ $opponent->value }}</p>
-                <p class="font-display text-6xl font-extrabold leading-none tabular-nums">{{ $opponentGoals }}</p>
+                <p class="text-sm font-bold">{{ $awayTeam->value }}</p>
+                <p class="font-display text-6xl font-extrabold leading-none tabular-nums">{{ $awayGoals }}</p>
             </div>
         </div>
     </div>

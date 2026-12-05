@@ -50,16 +50,25 @@ class EditTest extends TestCase
         });
     }
 
-    public function test_it_shows_the_current_opponent_and_score(): void
+    public function test_it_shows_the_current_teams_and_score(): void
     {
         $this->actingAsAdministrator();
         $lemons = FootballMatch::factory()->create(['salmon_goals' => 3, 'lemon_goals' => 2, 'green_goals' => null, 'bleu_goals' => null]);
         $greens = FootballMatch::factory()->create(['salmon_goals' => 0, 'green_goals' => 5, 'lemon_goals' => null, 'bleu_goals' => null]);
         $bleus = FootballMatch::factory()->create(['salmon_goals' => 1, 'bleu_goals' => 1, 'lemon_goals' => null, 'green_goals' => null]);
 
-        $this->get(route('admin.matches.edit', $lemons))->assertViewHas('sheet', fn ($sheet) => $sheet['score'] === ['salmons' => 3, 'opponent' => 'Lemons', 'opponentGoals' => 2]);
-        $this->get(route('admin.matches.edit', $greens))->assertViewHas('sheet', fn ($sheet) => $sheet['score'] === ['salmons' => 0, 'opponent' => 'Greens', 'opponentGoals' => 5]);
-        $this->get(route('admin.matches.edit', $bleus))->assertViewHas('sheet', fn ($sheet) => $sheet['score'] === ['salmons' => 1, 'opponent' => 'Les Bleus', 'opponentGoals' => 1]);
+        $this->get(route('admin.matches.edit', $lemons))->assertViewHas('sheet', fn ($sheet) => $sheet['score'] === ['homeTeam' => 'Salmons', 'homeGoals' => 3, 'awayTeam' => 'Lemons', 'awayGoals' => 2]);
+        $this->get(route('admin.matches.edit', $greens))->assertViewHas('sheet', fn ($sheet) => $sheet['score'] === ['homeTeam' => 'Salmons', 'homeGoals' => 0, 'awayTeam' => 'Greens', 'awayGoals' => 5]);
+        $this->get(route('admin.matches.edit', $bleus))->assertViewHas('sheet', fn ($sheet) => $sheet['score'] === ['homeTeam' => 'Salmons', 'homeGoals' => 1, 'awayTeam' => 'Les Bleus', 'awayGoals' => 1]);
+    }
+
+    public function test_it_shows_a_match_between_two_non_salmon_teams(): void
+    {
+        $this->actingAsAdministrator();
+        $match = FootballMatch::factory()->create(['salmon_goals' => null, 'lemon_goals' => 10, 'bleu_goals' => 4, 'green_goals' => null]);
+
+        $this->get(route('admin.matches.edit', $match))
+            ->assertViewHas('sheet', fn ($sheet) => $sheet['score'] === ['homeTeam' => 'Lemons', 'homeGoals' => 10, 'awayTeam' => 'Les Bleus', 'awayGoals' => 4]);
     }
 
     public function test_it_returns_not_found_for_an_unknown_match(): void
@@ -77,8 +86,19 @@ class EditTest extends TestCase
         MatchPlayer::factory()->played()->for($match, 'match')->for($season)->for(Player::factory()->create())->create(['team' => 'Lemons']);
 
         $this->get(route('admin.matches.edit', $match))
-            ->assertViewHas('currentOpponent', 'Lemons')
-            ->assertViewHas('currentOpponentGoals', 0);
+            ->assertViewHas('sheet', fn ($sheet) => $sheet['score'] === ['homeTeam' => 'Salmons', 'homeGoals' => 0, 'awayTeam' => 'Lemons', 'awayGoals' => 0]);
+    }
+
+    public function test_it_takes_both_teams_from_the_players_for_an_unscored_match_without_salmons(): void
+    {
+        $this->actingAsAdministrator();
+        $season = Season::factory()->create();
+        $match = FootballMatch::factory()->for($season)->create(['salmon_goals' => null, 'bleu_goals' => null, 'lemon_goals' => null, 'green_goals' => null]);
+        MatchPlayer::factory()->played()->for($match, 'match')->for($season)->for(Player::factory()->create())->create(['team' => 'Greens']);
+        MatchPlayer::factory()->played()->for($match, 'match')->for($season)->for(Player::factory()->create())->create(['team' => 'Lemons']);
+
+        $this->get(route('admin.matches.edit', $match))
+            ->assertViewHas('sheet', fn ($sheet) => $sheet['score'] === ['homeTeam' => 'Lemons', 'homeGoals' => 0, 'awayTeam' => 'Greens', 'awayGoals' => 0]);
     }
 
     public function test_it_keeps_les_bleus_as_the_default_opponent_for_a_match_with_no_lemons_players_and_no_score(): void
@@ -88,7 +108,7 @@ class EditTest extends TestCase
         $match = FootballMatch::factory()->for($season)->create(['salmon_goals' => null, 'bleu_goals' => null, 'lemon_goals' => null, 'green_goals' => null]);
         MatchPlayer::factory()->played()->for($match, 'match')->for($season)->for(Player::factory()->create())->create(['team' => 'Salmons']);
 
-        $this->get(route('admin.matches.edit', $match))->assertViewHas('currentOpponent', 'Les Bleus');
+        $this->get(route('admin.matches.edit', $match))->assertViewHas('sheet', fn ($sheet) => $sheet['score']['awayTeam'] === 'Les Bleus');
     }
 
     public function test_it_keeps_the_recorded_opponent_even_when_lemons_players_exist(): void
@@ -99,8 +119,7 @@ class EditTest extends TestCase
         MatchPlayer::factory()->played()->for($match, 'match')->for($season)->for(Player::factory()->create())->create(['team' => 'Lemons']);
 
         $this->get(route('admin.matches.edit', $match))
-            ->assertViewHas('currentOpponent', 'Les Bleus')
-            ->assertViewHas('currentOpponentGoals', 3);
+            ->assertViewHas('sheet', fn ($sheet) => $sheet['score'] === ['homeTeam' => 'Salmons', 'homeGoals' => 2, 'awayTeam' => 'Les Bleus', 'awayGoals' => 3]);
     }
 
     public function test_it_shows_a_success_message_passed_to_it(): void
@@ -141,9 +160,11 @@ class EditTest extends TestCase
             ->assertSee('action="'.route('admin.matches.update', $match).'"', false)
             ->assertSee('name="_method" value="PUT"', false)
             ->assertSee('name="player_of_match_id"', false)
-            ->assertSee('name="score[salmon_goals]"', false)
-            ->assertSee('name="score[opponent]"', false)
-            ->assertSee('name="score[opponent_goals]"', false)
+            ->assertSee('name="match_date" value="'.$match->match_date.'" form="match-sheet"', false)
+            ->assertSee('name="score[home_team]"', false)
+            ->assertSee('name="score[home_goals]"', false)
+            ->assertSee('name="score[away_team]"', false)
+            ->assertSee('name="score[away_goals]"', false)
             ->assertSee('name="selected[]"', false)
             ->assertSee('Save match')
             ->assertSee('action="'.route('admin.matches.destroy', $match).'"', false)
@@ -157,12 +178,12 @@ class EditTest extends TestCase
         $player = Player::factory()->create();
 
         $this->withSession(['_old_input' => [
-            'score' => ['salmon_goals' => '4', 'opponent' => 'Greens', 'opponent_goals' => '2'],
+            'score' => ['home_team' => 'Lemons', 'home_goals' => '4', 'away_team' => 'Greens', 'away_goals' => '2'],
             'selected' => [(string) $player->id],
-            'players' => [$player->id => ['team' => 'Salmons', 'played' => '1', 'goals' => '3', 'assists' => '1']],
+            'players' => [$player->id => ['team' => 'Lemons', 'played' => '1', 'goals' => '3', 'assists' => '1']],
         ]])
             ->get(route('admin.matches.edit', $match))
-            ->assertViewHas('sheet', fn ($sheet) => $sheet['score'] === ['salmons' => 4, 'opponent' => 'Greens', 'opponentGoals' => 2]
+            ->assertViewHas('sheet', fn ($sheet) => $sheet['score'] === ['homeTeam' => 'Lemons', 'homeGoals' => 4, 'awayTeam' => 'Greens', 'awayGoals' => 2]
                 && $sheet['players'][0]['goals'] === 3
                 && $sheet['players'][0]['status'] === 'played');
     }
@@ -174,8 +195,8 @@ class EditTest extends TestCase
 
         $this->from(route('admin.matches.edit', $match))
             ->followingRedirects()
-            ->put(route('admin.matches.update', $match), ['score' => ['opponent' => 'Strangers', 'salmon_goals' => -1, 'opponent_goals' => 'abc']])
+            ->put(route('admin.matches.update', $match), ['score' => ['home_team' => 'Strangers', 'home_goals' => -1, 'away_team' => 'Lemons', 'away_goals' => 'abc']])
             ->assertSee("This couldn't be saved", false)
-            ->assertSee('score.opponent is invalid.', false);
+            ->assertSee('score.home team is invalid.', false);
     }
 }

@@ -14,7 +14,25 @@ enum TeamsEnum: string
      */
     public static function cycle(int $position): self
     {
-        return [self::SALMONS, self::LEMONS, self::LES_BLEUS, self::GREENS][$position % 4];
+        return self::matchOrder()[$position % 4];
+    }
+
+    /**
+     * @return list<self>
+     */
+    public static function matchOrder(): array
+    {
+        return [self::SALMONS, self::LEMONS, self::LES_BLEUS, self::GREENS];
+    }
+
+    public function goalsColumn(): string
+    {
+        return match ($this) {
+            self::SALMONS => 'salmon_goals',
+            self::LEMONS => 'lemon_goals',
+            self::LES_BLEUS => 'bleu_goals',
+            self::GREENS => 'green_goals',
+        };
     }
 
     public function fillClasses(): string

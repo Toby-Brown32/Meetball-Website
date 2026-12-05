@@ -29,6 +29,14 @@ class LastResultServiceTest extends TestCase
         $this->assertTrue($this->service()->latest()->is($latest));
     }
 
+    public function test_it_picks_a_scored_match_salmons_did_not_play_in(): void
+    {
+        FootballMatch::factory()->create(['match_date' => '2026-01-01', 'salmon_goals' => 1, 'lemon_goals' => 0, 'bleu_goals' => null, 'green_goals' => null]);
+        $latest = FootballMatch::factory()->create(['match_date' => '2026-01-08', 'salmon_goals' => null, 'lemon_goals' => 10, 'bleu_goals' => 4, 'green_goals' => null]);
+
+        $this->assertTrue($this->service()->latest()->is($latest));
+    }
+
     public function test_it_breaks_a_tie_on_date_with_the_newest_record(): void
     {
         FootballMatch::factory()->create(['match_date' => '2026-01-08', 'salmon_goals' => 1, 'lemon_goals' => 0, 'bleu_goals' => null, 'green_goals' => null]);

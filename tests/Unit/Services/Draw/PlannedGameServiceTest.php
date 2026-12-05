@@ -2,6 +2,7 @@
 
 namespace Tests\Unit\Services\Draw;
 
+use App\Models\FootballMatch;
 use App\Models\PlannedGame;
 use App\Models\PlannedGamePlayer;
 use App\Models\Player;
@@ -12,13 +13,51 @@ use Tests\TestCase;
 
 class PlannedGameServiceTest extends TestCase
 {
-    public function test_it_finds_the_game_for_a_date_or_nothing(): void
+    public function test_the_open_game_is_the_latest_one_not_yet_saved_as_a_match(): void
     {
-        $game = PlannedGame::factory()->create(['game_on' => '2026-12-03']);
+        $service = app(PlannedGameService::class);
+        $this->assertNull($service->openGame());
+
+        $match = FootballMatch::factory()->for(Season::factory()->create())->create();
+        PlannedGame::factory()->create(['game_on' => '2026-12-17', 'match_id' => $match->id]);
+        PlannedGame::factory()->create(['game_on' => '2026-12-03']);
+        $latestOpen = PlannedGame::factory()->create(['game_on' => '2026-12-10']);
+
+        $this->assertTrue($service->openGame()->is($latestOpen));
+    }
+
+    public function test_a_draw_left_from_before_the_latest_match_is_not_the_open_game(): void
+    {
+        FootballMatch::factory()->for(Season::factory()->create())->create(['match_date' => '2026-12-10']);
+        PlannedGame::factory()->create(['game_on' => '2026-12-10']);
+        PlannedGame::factory()->create(['game_on' => '2026-12-03']);
         $service = app(PlannedGameService::class);
 
-        $this->assertTrue($service->forGameOn(CarbonImmutable::parse('2026-12-03'))->is($game));
-        $this->assertNull($service->forGameOn(CarbonImmutable::parse('2026-12-10')));
+        $this->assertNull($service->openGame());
+
+        $next = PlannedGame::factory()->create(['game_on' => '2026-12-17']);
+
+        $this->assertTrue($service->openGame()->is($next));
+    }
+
+    public function test_a_draw_can_only_go_after_the_latest_match_on_a_date_no_other_draw_uses(): void
+    {
+        FootballMatch::factory()->for(Season::factory()->create())->create(['match_date' => '2026-12-10']);
+        $open = PlannedGame::factory()->create(['game_on' => '2026-12-17']);
+        PlannedGame::factory()->create(['game_on' => '2026-12-24']);
+        $service = app(PlannedGameService::class);
+
+        $this->assertFalse($service->canDrawOn('2026-12-09'));
+        $this->assertFalse($service->canDrawOn('2026-12-10'));
+        $this->assertTrue($service->canDrawOn('2026-12-11'));
+        $this->assertFalse($service->canDrawOn('2026-12-17'));
+        $this->assertTrue($service->canDrawOn('2026-12-17', $open));
+        $this->assertFalse($service->canDrawOn('2026-12-24', $open));
+    }
+
+    public function test_any_date_is_free_before_the_first_match(): void
+    {
+        $this->assertTrue(app(PlannedGameService::class)->canDrawOn('2020-01-01'));
     }
 
     public function test_it_groups_the_lineup_by_slot_in_saved_order_with_team_levels(): void

@@ -3,6 +3,7 @@
 namespace App\Actions\Matches;
 
 use App\Actions\BaseAction;
+use App\Enums\TeamsEnum;
 use App\Models\FootballMatch;
 use App\Models\MatchPlayer;
 use Illuminate\Support\Facades\DB;
@@ -18,9 +19,11 @@ class UpdateMatchAction extends BaseAction
      */
     public function handle(
         FootballMatch $match,
-        string $opponent,
-        int $salmonGoals,
-        int $opponentGoals,
+        string $matchDate,
+        TeamsEnum $homeTeam,
+        int $homeGoals,
+        TeamsEnum $awayTeam,
+        int $awayGoals,
         ?int $playerOfMatchId,
         array $players,
         array $selected,
@@ -32,10 +35,15 @@ class UpdateMatchAction extends BaseAction
                 $playerOfMatchId = null;
             }
 
-            $match->salmon_goals = $salmonGoals;
-            $match->bleu_goals = $opponent === 'Les Bleus' ? $opponentGoals : null;
-            $match->lemon_goals = $opponent === 'Lemons' ? $opponentGoals : null;
-            $match->green_goals = $opponent === 'Greens' ? $opponentGoals : null;
+            $match->match_date = $matchDate;
+
+            foreach (TeamsEnum::cases() as $team) {
+                $match->setAttribute($team->goalsColumn(), match ($team) {
+                    $homeTeam => $homeGoals,
+                    $awayTeam => $awayGoals,
+                    default => null,
+                });
+            }
             $match->player_of_match_id = $playerOfMatchId;
             $match->save();
 

@@ -78,6 +78,15 @@ class ShowTest extends TestCase
         $this->get(route('matches.show', $bleus))->assertSeeText('Les Bleus')->assertDontSeeText('Greens')->assertDontSeeText('Lemons');
     }
 
+    public function test_it_shows_a_match_between_two_non_salmon_teams(): void
+    {
+        $match = FootballMatch::factory()->for(Season::factory()->create())->create(['salmon_goals' => 0, 'bleu_goals' => 4, 'lemon_goals' => 10, 'green_goals' => null]);
+
+        $this->get(route('matches.show', $match))
+            ->assertSeeTextInOrder(['Lemons', '10', 'Les Bleus', '4'])
+            ->assertDontSeeText('Salmons');
+    }
+
     public function test_it_lists_goal_scorers_and_assist_providers(): void
     {
         $season = Season::factory()->create();

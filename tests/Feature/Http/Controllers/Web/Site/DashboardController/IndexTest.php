@@ -142,6 +142,15 @@ class IndexTest extends TestCase
             ->assertSee(route('matches.show', $match), false);
     }
 
+    public function test_it_shows_a_last_result_between_two_non_salmon_teams(): void
+    {
+        FootballMatch::factory()->create(['match_date' => '2026-01-08', 'salmon_goals' => 0, 'lemon_goals' => 10, 'bleu_goals' => 4, 'green_goals' => null]);
+
+        $this->get(route('dashboard'))
+            ->assertSeeTextInOrder(['Last result:', 'Lemons', '10 – 4', 'Les Bleus'])
+            ->assertDontSeeText('Salmons');
+    }
+
     public function test_it_leaves_the_last_result_out_before_any_match_has_a_score(): void
     {
         $this->get(route('dashboard'))

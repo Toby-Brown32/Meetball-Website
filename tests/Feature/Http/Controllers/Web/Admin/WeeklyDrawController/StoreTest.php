@@ -133,6 +133,46 @@ class StoreTest extends TestCase
         $this->assertSame('2026-02-12', PlannedGame::sole()->game_on->toDateString());
     }
 
+    public function test_it_saves_the_first_draw_on_the_date_picked(): void
+    {
+        $this->actingAsAdministrator();
+        $this->travelTo(Carbon::parse('2026-01-21'));
+        $players = Player::factory()->count(2)->create();
+        SavePlannedGameAction::shouldRun()
+            ->once()
+            ->withArgs(fn (CarbonInterface $gameOn) => $gameOn->toDateString() === '2026-01-21');
+
+        $this->post(route('admin.weekly_draw'), ['players' => $players->pluck('id')->all(), 'game_on' => '2026-01-21'])
+            ->assertRedirect(route('admin.weekly_draw'));
+    }
+
+    public function test_a_redraw_keeps_the_open_draws_date(): void
+    {
+        $this->actingAsAdministrator();
+        $this->travelTo(Carbon::parse('2026-01-21'));
+        $players = Player::factory()->count(2)->create();
+        PlannedGame::factory()->create(['game_on' => '2026-01-20']);
+        SavePlannedGameAction::shouldRun()
+            ->once()
+            ->withArgs(fn (CarbonInterface $gameOn) => $gameOn->toDateString() === '2026-01-20');
+
+        $this->post(route('admin.weekly_draw'), ['players' => $players->pluck('id')->all(), 'redraw' => 1, 'game_on' => '2026-01-25'])
+            ->assertRedirect(route('admin.weekly_draw'));
+    }
+
+    public function test_it_rejects_a_picked_date_that_is_not_a_date_or_is_not_after_the_latest_match(): void
+    {
+        $this->actingAsAdministrator();
+        $players = Player::factory()->count(2)->create();
+        FootballMatch::factory()->for(Season::factory()->create())->create(['match_date' => '2026-01-15']);
+        SavePlannedGameAction::shouldNotRun();
+
+        $this->post(route('admin.weekly_draw'), ['players' => $players->pluck('id')->all(), 'game_on' => 'soon'])
+            ->assertSessionHasErrors(['game_on']);
+        $this->post(route('admin.weekly_draw'), ['players' => $players->pluck('id')->all(), 'game_on' => '2026-01-15'])
+            ->assertSessionHasErrors(['game_on' => 'Pick a date after the last match that no other draw is already on.']);
+    }
+
     public function test_it_draws_sixteen_and_puts_the_rest_on_the_reserve_list(): void
     {
         $this->actingAsAdministrator();

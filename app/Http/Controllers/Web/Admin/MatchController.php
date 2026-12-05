@@ -68,20 +68,21 @@ class MatchController extends BaseWebController
 
         $players->each(fn (Player $player) => $player->setRelation('appearance', $matchPlayers[$player->id] ?? null));
 
-        $currentOpponent = $matchSheets->opponentFor($match, $matchPlayers);
-        $currentOpponentGoals = $matchSheets->opponentGoalsFor($match);
-        $sheet = $matchSheets->sheet($match, $players, $currentOpponent, $currentOpponentGoals, (array) old());
+        $sides = $matchSheets->sidesFor($match, $matchPlayers);
+        $sheet = $matchSheets->sheet($match, $players, $sides, (array) old());
 
-        return view('admin.matches.edit', compact('match', 'players', 'matchPlayers', 'currentOpponent', 'currentOpponentGoals', 'sheet'));
+        return view('admin.matches.edit', compact('match', 'players', 'matchPlayers', 'sheet'));
     }
 
     public function update(PutUpdateRequest $request, FootballMatch $match): RedirectResponse
     {
         UpdateMatchAction::run(
             match: $match,
-            opponent: $request->opponent(),
-            salmonGoals: $request->salmonGoals(),
-            opponentGoals: $request->opponentGoals(),
+            matchDate: $request->matchDate(),
+            homeTeam: $request->homeTeam(),
+            homeGoals: $request->homeGoals(),
+            awayTeam: $request->awayTeam(),
+            awayGoals: $request->awayGoals(),
             playerOfMatchId: $request->playerOfMatchId(),
             players: $request->players(),
             selected: $request->selected(),

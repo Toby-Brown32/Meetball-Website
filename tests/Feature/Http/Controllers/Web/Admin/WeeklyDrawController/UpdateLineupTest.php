@@ -43,7 +43,7 @@ class UpdateLineupTest extends TestCase
                 && $salmons === [$ann->id]
                 && $lemons === []
                 && $reserves === [$bob->id])
-            ->andReturn(PlannedGame::factory()->create());
+            ->andReturn(PlannedGame::factory()->make(['game_on' => '2026-01-22']));
 
         $this->putJson(route('admin.weekly_draw.lineup'), ['salmons' => [$ann->id], 'lemons' => [], 'reserves' => [$bob->id]])->assertOk();
     }
@@ -59,6 +59,22 @@ class UpdateLineupTest extends TestCase
         $this->putJson(route('admin.weekly_draw.lineup'), ['salmons' => [], 'lemons' => [$player->id], 'reserves' => []])->assertOk();
 
         $this->assertSame(['Missed games (3)'], PlannedGamePlayer::sole()->reasons);
+    }
+
+    public function test_it_saves_the_lineup_on_the_open_draws_date(): void
+    {
+        $this->actingAsAdministrator();
+        $this->travelTo(Carbon::parse('2026-01-21'));
+        $player = Player::factory()->create();
+        $game = PlannedGame::factory()->create(['game_on' => '2026-01-20']);
+        SavePlannedGameAction::shouldRun()
+            ->once()
+            ->withArgs(fn (CarbonInterface $gameOn, array $salmons) => $gameOn->toDateString() === '2026-01-20' && $salmons === [$player->id])
+            ->andReturn($game);
+
+        $this->putJson(route('admin.weekly_draw.lineup'), ['salmons' => [$player->id], 'lemons' => [], 'reserves' => []])
+            ->assertOk()
+            ->assertJsonPath('output', fn ($output) => str_starts_with($output, 'Teams for Tuesday 20th January 2026:'));
     }
 
     public function test_it_lets_everyone_be_removed_from_the_lineup(): void

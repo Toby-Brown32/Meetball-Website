@@ -2,6 +2,7 @@
 
 namespace App\Services\Stats;
 
+use App\Enums\TeamsEnum;
 use App\Models\FootballMatch;
 use App\Models\Player;
 use Illuminate\Support\Collection;
@@ -10,25 +11,44 @@ class MatchSheetService
 {
     /**
      * @param  Collection<int|string, mixed>  $matchPlayers
+     * @return array{0: array{team: TeamsEnum, goals: int}, 1: array{team: TeamsEnum, goals: int}}
      */
-    public function opponentFor(FootballMatch $match, Collection $matchPlayers): string
+    public function sidesFor(FootballMatch $match, Collection $matchPlayers): array
     {
-        $isLemonsMatch = $match->lemon_goals !== null || ($match->bleu_goals === null && $matchPlayers->contains('team', 'Lemons'));
+        $scoredTeams = $match->scoredTeams();
 
-        return $match->green_goals !== null ? 'Greens' : ($isLemonsMatch ? 'Lemons' : 'Les Bleus');
-    }
+        if (count($scoredTeams) === 2) {
+            return $match->sides();
+        }
 
-    public function opponentGoalsFor(FootballMatch $match): int
-    {
-        return (int) ($match->green_goals ?? $match->lemon_goals ?? $match->bleu_goals ?? 0);
+        $playerTeams = array_filter(TeamsEnum::matchOrder(), fn (TeamsEnum $team): bool => $matchPlayers->contains('team', $team->value));
+        $fallbackTeams = array_column($match->sides(), 'team');
+        $candidateTeams = count($scoredTeams) > 2
+            ? [...array_filter($scoredTeams, fn (TeamsEnum $team): bool => in_array($team, $playerTeams, true)), ...$fallbackTeams]
+            : [...$scoredTeams, ...$playerTeams, ...$fallbackTeams];
+        $chosenTeams = [];
+
+        foreach ($candidateTeams as $team) {
+            if (count($chosenTeams) < 2 && ! in_array($team, $chosenTeams, true)) {
+                $chosenTeams[] = $team;
+            }
+        }
+
+        $orderedTeams = array_values(array_filter(TeamsEnum::matchOrder(), fn (TeamsEnum $team): bool => in_array($team, $chosenTeams, true)));
+
+        return [
+            ['team' => $orderedTeams[0], 'goals' => $match->goalsFor($orderedTeams[0])],
+            ['team' => $orderedTeams[1], 'goals' => $match->goalsFor($orderedTeams[1])],
+        ];
     }
 
     /**
      * @param  Collection<int, Player>  $players
+     * @param  array{0: array{team: TeamsEnum, goals: int}, 1: array{team: TeamsEnum, goals: int}}  $sides
      * @param  array<string, mixed>  $oldInput
-     * @return array{players: list<array{id: int, name: string, nickname: string|null, missed: int, team: string|null, status: string, goals: int, assists: int}>, score: array{salmons: int, opponent: string, opponentGoals: int}, potmId: int|null}
+     * @return array{players: list<array{id: int, name: string, nickname: string|null, missed: int, team: string|null, status: string, goals: int, assists: int}>, score: array{homeTeam: string, homeGoals: int, awayTeam: string, awayGoals: int}, potmId: int|null}
      */
-    public function sheet(FootballMatch $match, Collection $players, string $opponent, int $opponentGoals, array $oldInput = []): array
+    public function sheet(FootballMatch $match, Collection $players, array $sides, array $oldInput = []): array
     {
         $hasOldInput = isset($oldInput['selected']) && is_array($oldInput['selected']);
         $rows = [];
@@ -49,9 +69,10 @@ class MatchSheetService
         return [
             'players' => $rows,
             'score' => [
-                'salmons' => (int) ($score['salmon_goals'] ?? $match->salmon_goals ?? 0),
-                'opponent' => (string) ($score['opponent'] ?? $opponent),
-                'opponentGoals' => (int) ($score['opponent_goals'] ?? $opponentGoals),
+                'homeTeam' => (string) ($score['home_team'] ?? $sides[0]['team']->value),
+                'homeGoals' => (int) ($score['home_goals'] ?? $sides[0]['goals']),
+                'awayTeam' => (string) ($score['away_team'] ?? $sides[1]['team']->value),
+                'awayGoals' => (int) ($score['away_goals'] ?? $sides[1]['goals']),
             ],
             'potmId' => $this->nullableId($hasOldInput ? ($oldInput['player_of_match_id'] ?? null) : ($match->player_of_match_id ?? $appearancePotmId)),
         ];

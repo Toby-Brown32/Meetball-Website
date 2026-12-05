@@ -49,6 +49,7 @@ Route::middleware('auth')->group(function () {
 
     Route::get('/weekly_draw', [WeeklyDrawController::class, 'show'])->name('admin.weekly_draw')->can('draw', Player::class);
     Route::post('/weekly_draw', [WeeklyDrawController::class, 'store'])->name('admin.weekly_draw.store')->can('draw', Player::class);
+    Route::put('/weekly_draw/date', [WeeklyDrawController::class, 'updateDate'])->name('admin.weekly_draw.date')->can('draw', Player::class);
     Route::put('/weekly_draw/lineup', [WeeklyDrawController::class, 'updateLineup'])->name('admin.weekly_draw.lineup')->can('draw', Player::class);
     Route::post('/weekly_draw/finalise', [WeeklyDrawController::class, 'finalise'])->name('admin.weekly_draw.finalise')->can('create', FootballMatch::class);
     Route::get('/add_players', [AdminPlayerController::class, 'create'])->name('admin.add_players')->can('create', Player::class);

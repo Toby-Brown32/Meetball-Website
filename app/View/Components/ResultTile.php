@@ -9,11 +9,13 @@ use Illuminate\View\Component;
 
 class ResultTile extends Component
 {
-    public TeamsEnum $opponent;
+    public TeamsEnum $homeTeam;
 
-    public int $salmonGoals;
+    public TeamsEnum $awayTeam;
 
-    public int $opponentGoals;
+    public int $homeGoals;
+
+    public int $awayGoals;
 
     public int $splitPercent;
 
@@ -26,13 +28,16 @@ class ResultTile extends Component
      */
     public function __construct(public FootballMatch $match)
     {
-        $this->opponent = $match->opponent();
-        $this->salmonGoals = (int) $match->salmon_goals;
-        $this->opponentGoals = $match->opponentGoals();
+        [$home, $away] = $match->sides();
 
-        $totalGoals = $this->salmonGoals + $this->opponentGoals;
-        $salmonShare = $totalGoals === 0 ? 0.5 : $this->salmonGoals / $totalGoals;
-        $this->splitPercent = (int) round(30 + $salmonShare * 40);
+        $this->homeTeam = $home['team'];
+        $this->homeGoals = $home['goals'];
+        $this->awayTeam = $away['team'];
+        $this->awayGoals = $away['goals'];
+
+        $totalGoals = $this->homeGoals + $this->awayGoals;
+        $homeShare = $totalGoals === 0 ? 0.5 : $this->homeGoals / $totalGoals;
+        $this->splitPercent = (int) round(30 + $homeShare * 40);
 
         $edge = $this->splitPercent;
         $this->boltClipPath = sprintf(

@@ -32,9 +32,9 @@
 
                 <span>
                     <span class="font-display text-lg font-semibold tracking-tight">
-                        <span class="{{ \App\Enums\TeamsEnum::SALMONS->textClasses() }}">Salmons</span>
-                        <span class="tabular-nums">{{ $match->salmon_goals ?? 0 }} &ndash; {{ $match->opponentGoals() }}</span>
-                        <span class="{{ $match->opponent()->textClasses() }}">{{ $match->opponent()->value }}</span>
+                        <span class="{{ $match->sides()[0]['team']->textClasses() }}">{{ $match->sides()[0]['team']->value }}</span>
+                        <span class="tabular-nums">{{ $match->sides()[0]['goals'] }} &ndash; {{ $match->sides()[1]['goals'] }}</span>
+                        <span class="{{ $match->sides()[1]['team']->textClasses() }}">{{ $match->sides()[1]['team']->value }}</span>
                     </span>
                     <span class="mt-1 block text-sm text-white/60">
                         {{ $match->season?->name ?? 'No Season' }} &middot; <span class="tabular-nums">{{ $match->players_count }} players</span>
