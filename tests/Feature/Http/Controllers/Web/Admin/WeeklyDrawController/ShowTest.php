@@ -12,17 +12,19 @@ use Tests\TestCase;
 
 class ShowTest extends TestCase
 {
-    public function test_it_shows_the_draw_form_with_every_player_ordered_by_surname_then_forename(): void
+    public function test_it_shows_the_draw_form_with_every_player_ordered_by_forename_then_surname(): void
     {
         $this->actingAsAdministrator();
-        $zoeSmith = Player::factory()->create(['forename' => 'Zoe', 'surname' => 'Smith']);
-        $annSmith = Player::factory()->create(['forename' => 'Ann', 'surname' => 'Smith']);
+        $zoeAbel = Player::factory()->create(['forename' => 'Zoe', 'surname' => 'Abel']);
+        $bobSmith = Player::factory()->create(['forename' => 'Bob', 'surname' => 'Smith']);
         $bobAbel = Player::factory()->create(['forename' => 'Bob', 'surname' => 'Abel']);
 
         $this->get(route('admin.weekly_draw'))
             ->assertOk()
             ->assertViewIs('admin.weekly_draw')
-            ->assertViewHas('players', fn ($players) => $players->pluck('id')->all() === [$bobAbel->id, $annSmith->id, $zoeSmith->id])
+            ->assertViewHas('players', fn ($players) => $players->pluck('id')->all() === [$bobAbel->id, $bobSmith->id, $zoeAbel->id])
+            ->assertSeeInOrder(['Bob Abel', 'Bob Smith', 'Zoe Abel'])
+            ->assertSee('columns-2', false)
             ->assertViewHas('teams', fn ($value) => $value === null)
             ->assertViewHas('weeklyDrawOutput', fn ($value) => $value === null)
             ->assertViewHas('selected', [])

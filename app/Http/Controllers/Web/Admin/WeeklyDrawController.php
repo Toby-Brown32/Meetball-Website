@@ -24,7 +24,7 @@ class WeeklyDrawController extends BaseWebController
 {
     public function show(GetShowRequest $request, WeeklyDrawService $weeklyDraw, PlannedGameService $plannedGames, WeeklyDrawOutputService $weeklyDrawOutputService): View
     {
-        $players = Player::orderBy('surname')->orderBy('forename')->get();
+        $players = Player::orderBy('forename')->orderBy('surname')->get();
         $game = $plannedGames->openGame();
         $gameDate = $game->game_on ?? $weeklyDraw->nextGameDate();
         $teams = $game ? $plannedGames->lineup($game) : null;

@@ -31,9 +31,9 @@
 		@csrf
 		<div class="mb-4">
 			<label class="mb-2 block font-semibold">Select Players:</label>
-			<div class="grid grid-cols-2 gap-2 md:grid-cols-3">
+			<div class="columns-2 gap-2 md:columns-3">
 				@foreach($players as $player)
-					<label class="flex items-center space-x-2">
+					<label class="flex break-inside-avoid items-center space-x-2 py-1">
 						<input type="checkbox" name="players[]" value="{{ $player->id }}" {{ in_array($player->id, old('players', $selected ?? [])) ? 'checked' : '' }}>
 						<span>{{ $player->forename }} {{ $player->surname }}</span>
 					</label>
