@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Web\Admin\MatchController;
 
+use App\Enums\TeamsEnum;
 use App\Http\Requests\BaseRequest;
 
 class PutUpdateRequest extends BaseRequest
@@ -13,9 +14,10 @@ class PutUpdateRequest extends BaseRequest
     {
         return [
             'score' => ['required', 'array'],
-            'score.opponent' => ['required', 'in:Les Bleus,Lemons,Greens'],
-            'score.salmon_goals' => ['required', 'integer', 'min:0'],
-            'score.opponent_goals' => ['required', 'integer', 'min:0'],
+            'score.home_team' => ['required', 'in:Salmons,Lemons,Les Bleus,Greens'],
+            'score.home_goals' => ['required', 'integer', 'min:0'],
+            'score.away_team' => ['required', 'in:Salmons,Lemons,Les Bleus,Greens', 'different:score.home_team'],
+            'score.away_goals' => ['required', 'integer', 'min:0'],
             'player_of_match_id' => ['nullable', 'integer', 'exists:players,id'],
             'players' => ['array'],
             'players.*' => ['array'],
@@ -36,14 +38,17 @@ class PutUpdateRequest extends BaseRequest
         return [
             'score.required' => 'The :attribute field is required.',
             'score.array' => 'The :attribute field must be an array.',
-            'score.opponent.required' => 'The :attribute field is required.',
-            'score.opponent.in' => 'The selected :attribute is invalid.',
-            'score.salmon_goals.required' => 'The :attribute field is required.',
-            'score.salmon_goals.integer' => 'The :attribute field must be an integer.',
-            'score.salmon_goals.min' => 'The :attribute field must be at least :min.',
-            'score.opponent_goals.required' => 'The :attribute field is required.',
-            'score.opponent_goals.integer' => 'The :attribute field must be an integer.',
-            'score.opponent_goals.min' => 'The :attribute field must be at least :min.',
+            'score.home_team.required' => 'The :attribute field is required.',
+            'score.home_team.in' => 'The selected :attribute is invalid.',
+            'score.home_goals.required' => 'The :attribute field is required.',
+            'score.home_goals.integer' => 'The :attribute field must be an integer.',
+            'score.home_goals.min' => 'The :attribute field must be at least :min.',
+            'score.away_team.required' => 'The :attribute field is required.',
+            'score.away_team.in' => 'The selected :attribute is invalid.',
+            'score.away_team.different' => 'The two teams must be different.',
+            'score.away_goals.required' => 'The :attribute field is required.',
+            'score.away_goals.integer' => 'The :attribute field must be an integer.',
+            'score.away_goals.min' => 'The :attribute field must be at least :min.',
             'player_of_match_id.integer' => 'The :attribute field must be an integer.',
             'player_of_match_id.exists' => 'The selected :attribute is invalid.',
             'players.array' => 'The :attribute field must be an array.',
@@ -57,19 +62,24 @@ class PutUpdateRequest extends BaseRequest
         ];
     }
 
-    public function opponent(): string
+    public function homeTeam(): TeamsEnum
     {
-        return (string) $this->validated('score.opponent');
+        return TeamsEnum::from((string) $this->validated('score.home_team'));
     }
 
-    public function salmonGoals(): int
+    public function homeGoals(): int
     {
-        return (int) $this->validated('score.salmon_goals');
+        return (int) $this->validated('score.home_goals');
     }
 
-    public function opponentGoals(): int
+    public function awayTeam(): TeamsEnum
     {
-        return (int) $this->validated('score.opponent_goals');
+        return TeamsEnum::from((string) $this->validated('score.away_team'));
+    }
+
+    public function awayGoals(): int
+    {
+        return (int) $this->validated('score.away_goals');
     }
 
     public function playerOfMatchId(): ?int

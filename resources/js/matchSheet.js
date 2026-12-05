@@ -7,6 +7,8 @@ const TEAM_STYLES = {
 
 const FALLBACK_STYLE = { dot: 'bg-gray-400', text: 'text-gray-300', chip: 'bg-gray-300 text-gray-900' };
 
+const SIDE_KEYS = { home: 'homeTeam', away: 'awayTeam' };
+
 const sum = (players, key) => players.reduce((total, player) => total + (Number(player[key]) || 0), 0);
 
 document.addEventListener('alpine:init', () => {
@@ -14,7 +16,7 @@ document.addEventListener('alpine:init', () => {
         players: config.players,
         score: config.score,
         potmId: config.potmId,
-        opponents: config.opponents,
+        teams: config.teams,
         search: '',
         dirty: false,
         submitting: false,
@@ -34,16 +36,16 @@ document.addEventListener('alpine:init', () => {
             });
         },
 
-        get salmons() {
-            return this.players.filter((p) => p.status === 'played' && p.team === 'Salmons');
+        get home() {
+            return this.players.filter((p) => p.status === 'played' && p.team === this.score.homeTeam);
         },
 
-        get opposition() {
-            return this.players.filter((p) => p.status === 'played' && p.team === this.score.opponent);
+        get away() {
+            return this.players.filter((p) => p.status === 'played' && p.team === this.score.awayTeam);
         },
 
         get otherTeams() {
-            return this.players.filter((p) => p.status === 'played' && p.team !== 'Salmons' && p.team !== this.score.opponent);
+            return this.players.filter((p) => p.status === 'played' && p.team !== this.score.homeTeam && p.team !== this.score.awayTeam);
         },
 
         get reserves() {
@@ -64,12 +66,12 @@ document.addEventListener('alpine:init', () => {
             return this.players.filter((p) => p.status === 'played');
         },
 
-        get salmonGoalsLogged() {
-            return sum(this.salmons, 'goals');
+        get homeGoalsLogged() {
+            return sum(this.home, 'goals');
         },
 
-        get opponentGoalsLogged() {
-            return sum(this.opposition, 'goals');
+        get awayGoalsLogged() {
+            return sum(this.away, 'goals');
         },
 
         get assistsLogged() {
@@ -77,7 +79,7 @@ document.addEventListener('alpine:init', () => {
         },
 
         get scoreMatchesPlayers() {
-            return this.salmonGoalsLogged === this.score.salmons && this.opponentGoalsLogged === this.score.opponentGoals;
+            return this.homeGoalsLogged === this.score.homeGoals && this.awayGoalsLogged === this.score.awayGoals;
         },
 
         get potmName() {
@@ -99,8 +101,8 @@ document.addEventListener('alpine:init', () => {
         slotOf(player) {
             if (player.status === 'reserve') return 'reserve';
             if (player.status === 'out') return 'out';
-            if (player.team === 'Salmons') return 'salmons';
-            if (player.team === this.score.opponent) return 'opponent';
+            if (player.team === this.score.homeTeam) return 'home';
+            if (player.team === this.score.awayTeam) return 'away';
 
             return 'other';
         },
@@ -109,17 +111,17 @@ document.addEventListener('alpine:init', () => {
             const current = this.slotOf(player);
 
             return [
-                { slot: 'salmons', label: 'Move to Salmons' },
-                { slot: 'opponent', label: `Move to ${this.score.opponent}` },
+                { slot: 'home', label: `Move to ${this.score.homeTeam}` },
+                { slot: 'away', label: `Move to ${this.score.awayTeam}` },
                 { slot: 'reserve', label: 'Make a reserve' },
                 { slot: 'out', label: 'Not playing' },
             ].filter((option) => option.slot !== current);
         },
 
         place(player, slot) {
-            if (slot === 'salmons' || slot === 'opponent') {
+            if (slot === 'home' || slot === 'away') {
                 player.status = 'played';
-                player.team = slot === 'salmons' ? 'Salmons' : this.score.opponent;
+                player.team = this.score[SIDE_KEYS[slot]];
 
                 return;
             }
@@ -146,18 +148,28 @@ document.addEventListener('alpine:init', () => {
             this.potmId = this.potmId === player.id ? null : player.id;
         },
 
-        setOpponent(name) {
-            const previous = this.score.opponent;
+        setTeam(side, name) {
+            const key = SIDE_KEYS[side];
+            const otherKey = side === 'home' ? SIDE_KEYS.away : SIDE_KEYS.home;
+            const previous = this.score[key];
 
-            this.players.forEach((player) => {
-                if (player.status === 'played' && player.team === previous) player.team = name;
-            });
-            this.score.opponent = name;
+            if (name === previous) return;
+
+            if (name === this.score[otherKey]) {
+                this.score[otherKey] = previous;
+                [this.score.homeGoals, this.score.awayGoals] = [this.score.awayGoals, this.score.homeGoals];
+            } else {
+                this.players.forEach((player) => {
+                    if (player.status === 'played' && player.team === previous) player.team = name;
+                });
+            }
+
+            this.score[key] = name;
         },
 
         useLoggedGoals() {
-            this.score.salmons = this.salmonGoalsLogged;
-            this.score.opponentGoals = this.opponentGoalsLogged;
+            this.score.homeGoals = this.homeGoalsLogged;
+            this.score.awayGoals = this.awayGoalsLogged;
         },
 
         onSubmit() {

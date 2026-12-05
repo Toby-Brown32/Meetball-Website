@@ -13,35 +13,14 @@
     </p>
 
     <div class="grid grid-cols-1 gap-2 md:grid-cols-2 md:gap-3">
-        <div class="rounded-3xl p-5 md:p-7 {{ \App\Enums\TeamsEnum::SALMONS->fillClasses() }}">
-            <div class="grid grid-cols-[1fr_auto] items-end gap-x-4 md:grid-cols-1 md:gap-y-3">
-                <h2 class="font-display text-lg font-semibold md:text-xl">Salmons</h2>
-                <p class="font-display text-[clamp(3.5rem,11vw,6rem)] font-extrabold leading-none tabular-nums">{{ $match->salmon_goals ?? 0 }}</p>
-            </div>
-        </div>
-
-        @if($match->green_goals !== null)
-            <div class="rounded-3xl p-5 md:p-7 {{ \App\Enums\TeamsEnum::GREENS->fillClasses() }}">
+        @foreach($match->sides() as $side)
+            <div class="rounded-3xl p-5 md:p-7 {{ $side['team']->fillClasses() }}">
                 <div class="grid grid-cols-[1fr_auto] items-end gap-x-4 md:grid-cols-1 md:gap-y-3">
-                    <h2 class="font-display text-lg font-semibold md:text-xl">Greens</h2>
-                    <p class="font-display text-[clamp(3.5rem,11vw,6rem)] font-extrabold leading-none tabular-nums">{{ $match->green_goals }}</p>
+                    <h2 class="font-display text-lg font-semibold md:text-xl">{{ $side['team']->value }}</h2>
+                    <p class="font-display text-[clamp(3.5rem,11vw,6rem)] font-extrabold leading-none tabular-nums">{{ $side['goals'] }}</p>
                 </div>
             </div>
-        @elseif($match->lemon_goals !== null)
-            <div class="rounded-3xl p-5 md:p-7 {{ \App\Enums\TeamsEnum::LEMONS->fillClasses() }}">
-                <div class="grid grid-cols-[1fr_auto] items-end gap-x-4 md:grid-cols-1 md:gap-y-3">
-                    <h2 class="font-display text-lg font-semibold md:text-xl">Lemons</h2>
-                    <p class="font-display text-[clamp(3.5rem,11vw,6rem)] font-extrabold leading-none tabular-nums">{{ $match->lemon_goals }}</p>
-                </div>
-            </div>
-        @else
-            <div class="rounded-3xl p-5 md:p-7 {{ \App\Enums\TeamsEnum::LES_BLEUS->fillClasses() }}">
-                <div class="grid grid-cols-[1fr_auto] items-end gap-x-4 md:grid-cols-1 md:gap-y-3">
-                    <h2 class="font-display text-lg font-semibold md:text-xl">Les Bleus</h2>
-                    <p class="font-display text-[clamp(3.5rem,11vw,6rem)] font-extrabold leading-none tabular-nums">{{ $match->bleu_goals ?? 0 }}</p>
-                </div>
-            </div>
-        @endif
+        @endforeach
     </div>
 
     @if($match->playerOfTheMatch)
