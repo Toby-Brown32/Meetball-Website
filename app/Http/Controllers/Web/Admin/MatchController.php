@@ -78,6 +78,7 @@ class MatchController extends BaseWebController
     {
         UpdateMatchAction::run(
             match: $match,
+            matchDate: $request->matchDate(),
             homeTeam: $request->homeTeam(),
             homeGoals: $request->homeGoals(),
             awayTeam: $request->awayTeam(),

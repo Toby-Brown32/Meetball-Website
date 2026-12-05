@@ -19,6 +19,7 @@ class UpdateMatchAction extends BaseAction
      */
     public function handle(
         FootballMatch $match,
+        string $matchDate,
         TeamsEnum $homeTeam,
         int $homeGoals,
         TeamsEnum $awayTeam,
@@ -33,6 +34,8 @@ class UpdateMatchAction extends BaseAction
             if ($playerOfMatchId && ! in_array($playerOfMatchId, $selected)) {
                 $playerOfMatchId = null;
             }
+
+            $match->match_date = $matchDate;
 
             foreach (TeamsEnum::cases() as $team) {
                 $match->setAttribute($team->goalsColumn(), match ($team) {

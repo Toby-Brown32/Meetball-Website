@@ -67,8 +67,22 @@ class FinaliseTest extends TestCase
         $this->post(route('admin.weekly_draw.finalise'), ['season_id' => $season->id]);
 
         $this->get(route('admin.weekly_draw'))
-            ->assertViewHas('nextGameDate', fn ($date) => $date->toDateString() === '2026-01-29')
+            ->assertViewHas('gameDate', fn ($date) => $date->toDateString() === '2026-01-29')
             ->assertViewHas('teams', fn ($value) => $value === null);
+    }
+
+    public function test_it_saves_the_match_on_the_date_the_draw_was_moved_to(): void
+    {
+        $this->actingAsAdministrator();
+        $this->travelTo(Carbon::parse('2026-01-21'));
+        $season = Season::factory()->create();
+        $game = PlannedGame::factory()->create(['game_on' => '2026-01-20']);
+        PlannedGamePlayer::factory()->for($game, 'plannedGame')->for(Player::factory()->create())->salmons()->create();
+
+        $this->post(route('admin.weekly_draw.finalise'), ['season_id' => $season->id])
+            ->assertRedirect(route('admin.matches.edit', FootballMatch::sole()));
+
+        $this->assertSame('2026-01-20', substr((string) FootballMatch::sole()->match_date, 0, 10));
     }
 
     public function test_it_requires_a_known_season(): void

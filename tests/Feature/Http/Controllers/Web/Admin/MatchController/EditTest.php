@@ -160,6 +160,7 @@ class EditTest extends TestCase
             ->assertSee('action="'.route('admin.matches.update', $match).'"', false)
             ->assertSee('name="_method" value="PUT"', false)
             ->assertSee('name="player_of_match_id"', false)
+            ->assertSee('name="match_date" value="'.$match->match_date.'" form="match-sheet"', false)
             ->assertSee('name="score[home_team]"', false)
             ->assertSee('name="score[home_goals]"', false)
             ->assertSee('name="score[away_team]"', false)

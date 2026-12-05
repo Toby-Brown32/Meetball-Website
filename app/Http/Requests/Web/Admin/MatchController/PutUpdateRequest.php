@@ -13,6 +13,7 @@ class PutUpdateRequest extends BaseRequest
     public function rules(): array
     {
         return [
+            'match_date' => ['required', 'date_format:Y-m-d'],
             'score' => ['required', 'array'],
             'score.home_team' => ['required', 'in:Salmons,Lemons,Les Bleus,Greens'],
             'score.home_goals' => ['required', 'integer', 'min:0'],
@@ -36,6 +37,8 @@ class PutUpdateRequest extends BaseRequest
     public function messages(): array
     {
         return [
+            'match_date.required' => 'The :attribute field is required.',
+            'match_date.date_format' => 'The :attribute field must be a valid date.',
             'score.required' => 'The :attribute field is required.',
             'score.array' => 'The :attribute field must be an array.',
             'score.home_team.required' => 'The :attribute field is required.',
@@ -60,6 +63,11 @@ class PutUpdateRequest extends BaseRequest
             'players.*.assists.min' => 'The :attribute field must be at least :min.',
             'selected.array' => 'The :attribute field must be an array.',
         ];
+    }
+
+    public function matchDate(): string
+    {
+        return (string) $this->validated('match_date');
     }
 
     public function homeTeam(): TeamsEnum

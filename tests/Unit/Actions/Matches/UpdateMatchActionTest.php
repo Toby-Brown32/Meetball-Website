@@ -16,7 +16,7 @@ class UpdateMatchActionTest extends TestCase
     {
         $match = FootballMatch::factory()->create(['salmon_goals' => 9, 'bleu_goals' => 9, 'lemon_goals' => 9, 'green_goals' => 9]);
 
-        UpdateMatchAction::run(match: $match, homeTeam: TeamsEnum::SALMONS, homeGoals: 2, awayTeam: TeamsEnum::GREENS, awayGoals: 5, playerOfMatchId: null, players: [], selected: []);
+        UpdateMatchAction::run(match: $match, matchDate: '2026-01-08', homeTeam: TeamsEnum::SALMONS, homeGoals: 2, awayTeam: TeamsEnum::GREENS, awayGoals: 5, playerOfMatchId: null, players: [], selected: []);
 
         $match->refresh();
         $this->assertSame([2, null, null, 5], [$match->salmon_goals, $match->bleu_goals, $match->lemon_goals, $match->green_goals]);
@@ -26,7 +26,7 @@ class UpdateMatchActionTest extends TestCase
     {
         $match = FootballMatch::factory()->create(['salmon_goals' => 0, 'bleu_goals' => null, 'lemon_goals' => 10, 'green_goals' => 9]);
 
-        UpdateMatchAction::run(match: $match, homeTeam: TeamsEnum::LES_BLEUS, homeGoals: 4, awayTeam: TeamsEnum::LEMONS, awayGoals: 10, playerOfMatchId: null, players: [], selected: []);
+        UpdateMatchAction::run(match: $match, matchDate: '2026-01-08', homeTeam: TeamsEnum::LES_BLEUS, homeGoals: 4, awayTeam: TeamsEnum::LEMONS, awayGoals: 10, playerOfMatchId: null, players: [], selected: []);
 
         $match->refresh();
         $this->assertSame([null, 4, 10, null], [$match->salmon_goals, $match->bleu_goals, $match->lemon_goals, $match->green_goals]);
@@ -38,7 +38,7 @@ class UpdateMatchActionTest extends TestCase
         $winner = Player::factory()->create();
         $other = Player::factory()->create();
 
-        UpdateMatchAction::run(match: $match, homeTeam: TeamsEnum::SALMONS, homeGoals: 1, awayTeam: TeamsEnum::LEMONS, awayGoals: 0, playerOfMatchId: $winner->id, players: [
+        UpdateMatchAction::run(match: $match, matchDate: '2026-01-08', homeTeam: TeamsEnum::SALMONS, homeGoals: 1, awayTeam: TeamsEnum::LEMONS, awayGoals: 0, playerOfMatchId: $winner->id, players: [
             $winner->id => ['team' => 'Salmons', 'played' => 1],
             $other->id => ['team' => 'Salmons', 'played' => 1],
         ], selected: [$winner->id, $other->id]);
@@ -53,7 +53,7 @@ class UpdateMatchActionTest extends TestCase
         $notSelected = Player::factory()->create();
         $match = FootballMatch::factory()->create(['player_of_match_id' => $notSelected->id]);
 
-        UpdateMatchAction::run(match: $match, homeTeam: TeamsEnum::SALMONS, homeGoals: 1, awayTeam: TeamsEnum::LEMONS, awayGoals: 0, playerOfMatchId: $notSelected->id, players: [], selected: []);
+        UpdateMatchAction::run(match: $match, matchDate: '2026-01-08', homeTeam: TeamsEnum::SALMONS, homeGoals: 1, awayTeam: TeamsEnum::LEMONS, awayGoals: 0, playerOfMatchId: $notSelected->id, players: [], selected: []);
 
         $this->assertNull($match->fresh()->player_of_match_id);
     }
@@ -69,12 +69,21 @@ class UpdateMatchActionTest extends TestCase
         MatchPlayer::factory()->played()->for($match, 'match')->for($season)->for($removed)->create(['team' => 'Salmons']);
         MatchPlayer::factory()->played()->for($otherMatch, 'match')->for($season)->for($removed)->create(['team' => 'Salmons']);
 
-        UpdateMatchAction::run(match: $match, homeTeam: TeamsEnum::SALMONS, homeGoals: 1, awayTeam: TeamsEnum::LEMONS, awayGoals: 0, playerOfMatchId: null, players: [
+        UpdateMatchAction::run(match: $match, matchDate: '2026-01-08', homeTeam: TeamsEnum::SALMONS, homeGoals: 1, awayTeam: TeamsEnum::LEMONS, awayGoals: 0, playerOfMatchId: null, players: [
             $kept->id => ['team' => 'Salmons', 'played' => 1],
         ], selected: [$kept->id]);
 
         $this->assertSame([$kept->id], MatchPlayer::where('match_id', $match->id)->pluck('player_id')->all());
         $this->assertSame(1, MatchPlayer::where('match_id', $otherMatch->id)->count());
+    }
+
+    public function test_it_saves_the_match_date(): void
+    {
+        $match = FootballMatch::factory()->create(['match_date' => '2026-01-08']);
+
+        UpdateMatchAction::run(match: $match, matchDate: '2026-01-06', homeTeam: TeamsEnum::SALMONS, homeGoals: 1, awayTeam: TeamsEnum::LEMONS, awayGoals: 0, playerOfMatchId: null, players: [], selected: []);
+
+        $this->assertSame('2026-01-06', (string) $match->fresh()->match_date);
     }
 
     public function test_it_stores_the_matchs_season_on_each_appearance(): void
@@ -83,7 +92,7 @@ class UpdateMatchActionTest extends TestCase
         $match = FootballMatch::factory()->for($season)->create();
         $player = Player::factory()->create();
 
-        UpdateMatchAction::run(match: $match, homeTeam: TeamsEnum::SALMONS, homeGoals: 1, awayTeam: TeamsEnum::LEMONS, awayGoals: 0, playerOfMatchId: null, players: [
+        UpdateMatchAction::run(match: $match, matchDate: '2026-01-08', homeTeam: TeamsEnum::SALMONS, homeGoals: 1, awayTeam: TeamsEnum::LEMONS, awayGoals: 0, playerOfMatchId: null, players: [
             $player->id => ['team' => 'Salmons', 'played' => 1, 'goals' => 2, 'assists' => 1],
         ], selected: [$player->id]);
 
@@ -97,7 +106,7 @@ class UpdateMatchActionTest extends TestCase
         $match = FootballMatch::factory()->for($season)->create();
         MatchPlayer::factory()->played()->for($match, 'match')->for($season)->for(Player::factory()->create())->create(['team' => 'Salmons']);
 
-        UpdateMatchAction::run(match: $match, homeTeam: TeamsEnum::SALMONS, homeGoals: 1, awayTeam: TeamsEnum::LEMONS, awayGoals: 0, playerOfMatchId: null, players: [], selected: []);
+        UpdateMatchAction::run(match: $match, matchDate: '2026-01-08', homeTeam: TeamsEnum::SALMONS, homeGoals: 1, awayTeam: TeamsEnum::LEMONS, awayGoals: 0, playerOfMatchId: null, players: [], selected: []);
 
         $this->assertSame(0, MatchPlayer::where('match_id', $match->id)->count());
     }

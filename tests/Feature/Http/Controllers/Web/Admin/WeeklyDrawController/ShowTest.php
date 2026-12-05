@@ -41,7 +41,7 @@ class ShowTest extends TestCase
         FootballMatch::factory()->for($season)->create(['match_date' => '2026-01-08']);
 
         $this->get(route('admin.weekly_draw'))
-            ->assertViewHas('nextGameDate', fn ($date) => $date->toDateString() === '2026-01-22');
+            ->assertViewHas('gameDate', fn ($date) => $date->toDateString() === '2026-01-22');
     }
 
     public function test_the_next_game_is_the_coming_thursday_when_there_are_no_matches(): void
@@ -50,15 +50,15 @@ class ShowTest extends TestCase
 
         $this->travelTo(Carbon::parse('2026-01-21'));
         $this->get(route('admin.weekly_draw'))
-            ->assertViewHas('nextGameDate', fn ($date) => $date->toDateString() === '2026-01-22');
+            ->assertViewHas('gameDate', fn ($date) => $date->toDateString() === '2026-01-22');
 
         $this->travelTo(Carbon::parse('2026-01-22'));
         $this->get(route('admin.weekly_draw'))
-            ->assertViewHas('nextGameDate', fn ($date) => $date->toDateString() === '2026-01-29');
+            ->assertViewHas('gameDate', fn ($date) => $date->toDateString() === '2026-01-29');
 
         $this->travelTo(Carbon::parse('2026-01-23'));
         $this->get(route('admin.weekly_draw'))
-            ->assertViewHas('nextGameDate', fn ($date) => $date->toDateString() === '2026-01-29');
+            ->assertViewHas('gameDate', fn ($date) => $date->toDateString() === '2026-01-29');
     }
 
     public function test_it_shows_the_saved_teams_with_players_out_of_the_lineup(): void
@@ -91,13 +91,68 @@ class ShowTest extends TestCase
             ->assertSeeText('Redraw Teams');
     }
 
-    public function test_it_does_not_show_the_saved_teams_of_another_date(): void
+    public function test_it_shows_the_open_draw_on_whatever_date_it_was_moved_to(): void
     {
         $this->actingAsAdministrator();
         $this->travelTo(Carbon::parse('2026-01-21'));
-        PlannedGame::factory()->create(['game_on' => '2026-01-29']);
+        $player = Player::factory()->create();
+        $game = PlannedGame::factory()->create(['game_on' => '2026-01-20']);
+        PlannedGamePlayer::factory()->for($game, 'plannedGame')->for($player)->salmons()->create();
 
-        $this->get(route('admin.weekly_draw'))->assertViewHas('teams', fn ($value) => $value === null);
+        $this->get(route('admin.weekly_draw'))
+            ->assertViewHas('game', fn ($shown) => $shown->is($game))
+            ->assertViewHas('gameDate', fn ($date) => $date->toDateString() === '2026-01-20')
+            ->assertViewHas('teams', fn ($teams) => $teams['A']['players']->pluck('id')->all() === [$player->id]);
+    }
+
+    public function test_it_ignores_a_draw_that_was_already_saved_as_a_match(): void
+    {
+        $this->actingAsAdministrator();
+        $this->travelTo(Carbon::parse('2026-01-21'));
+        $match = FootballMatch::factory()->for(Season::factory()->create())->create(['match_date' => '2026-01-15']);
+        PlannedGame::factory()->create(['game_on' => '2026-01-15', 'match_id' => $match->id]);
+
+        $this->get(route('admin.weekly_draw'))
+            ->assertViewHas('game', null)
+            ->assertViewHas('teams', fn ($value) => $value === null)
+            ->assertViewHas('gameDate', fn ($date) => $date->toDateString() === '2026-01-22');
+    }
+
+    public function test_it_ignores_a_draw_left_over_from_before_the_latest_match(): void
+    {
+        $this->actingAsAdministrator();
+        FootballMatch::factory()->for(Season::factory()->create())->create(['match_date' => '2026-01-15']);
+        $leftOver = PlannedGame::factory()->create(['game_on' => '2026-01-15']);
+        PlannedGamePlayer::factory()->for($leftOver, 'plannedGame')->for(Player::factory()->create())->salmons()->create();
+
+        $this->get(route('admin.weekly_draw'))
+            ->assertViewHas('game', null)
+            ->assertViewHas('teams', fn ($value) => $value === null)
+            ->assertViewHas('gameDate', fn ($date) => $date->toDateString() === '2026-01-22');
+    }
+
+    public function test_before_teams_are_drawn_the_date_is_sent_with_the_draw(): void
+    {
+        $this->actingAsAdministrator();
+        $this->travelTo(Carbon::parse('2026-01-21'));
+
+        $this->get(route('admin.weekly_draw'))
+            ->assertSeeText('Thursday, January 22, 2026')
+            ->assertSee('id="draw-form"', false)
+            ->assertSee('name="game_on" value="2026-01-22" form="draw-form"', false)
+            ->assertDontSee('action="'.route('admin.weekly_draw.date').'"', false);
+    }
+
+    public function test_once_teams_are_drawn_the_date_saves_on_its_own(): void
+    {
+        $this->actingAsAdministrator();
+        $game = PlannedGame::factory()->create(['game_on' => '2026-01-22']);
+        PlannedGamePlayer::factory()->for($game, 'plannedGame')->for(Player::factory()->create())->salmons()->create();
+
+        $this->get(route('admin.weekly_draw'))
+            ->assertSee('action="'.route('admin.weekly_draw.date').'"', false)
+            ->assertSee('name="game_on" value="2026-01-22" required', false)
+            ->assertSeeText('Save date');
     }
 
     public function test_it_offers_to_turn_the_saved_teams_into_the_match_with_the_season_the_game_falls_in(): void

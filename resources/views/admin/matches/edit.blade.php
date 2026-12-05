@@ -12,7 +12,7 @@
 <div x-data="matchSheet({ players: @js($sheet['players']), score: @js($sheet['score']), potmId: @js($sheet['potmId']), teams: ['Salmons', 'Lemons', 'Les Bleus', 'Greens'] })" class="pb-32">
     <a href="{{ route('admin.matches.index') }}" class="text-sm font-semibold text-brand underline decoration-brand/40 underline-offset-4 hover:decoration-brand">&larr; All matches</a>
     <x-page-heading title="Edit match" class="mt-4" />
-    <p class="-mt-4 mb-6 text-white/70 md:-mt-6"><x-date-value :date="$match->match_date" style="weekday-long-month" /> &middot; {{ $match->season?->name ?? 'No Season' }}</p>
+    <p class="-mt-4 mb-6 text-white/70 md:-mt-6"><x-editable-date name="match_date" :date="$match->match_date" form="match-sheet" /> &middot; {{ $match->season?->name ?? 'No Season' }}</p>
 
     @if($errors->any())
         <div class="mb-4 rounded-xl bg-red-500/15 px-4 py-3 text-sm text-red-100 ring-1 ring-red-400/40">

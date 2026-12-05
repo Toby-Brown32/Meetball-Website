@@ -10,11 +10,24 @@
 <x-flash />
 
 <x-page-heading title="Weekly Draw" />
-<p class="-mt-4 mb-6 text-white/70 md:-mt-6"><x-date-value :date="$nextGameDate" style="weekday-long-month" /></p>
+@if($game)
+	<form method="POST" action="{{ route('admin.weekly_draw.date') }}" class="-mt-4 mb-6 text-white/70 md:-mt-6">
+		@csrf
+		@method('PUT')
+		<x-editable-date name="game_on" :date="$gameDate">
+			<button type="submit" class="rounded-full bg-brand px-4 py-1 text-sm font-semibold text-[#50482D] hover:bg-[#50482D] hover:text-brand">Save date</button>
+		</x-editable-date>
+	</form>
+@else
+	<p class="-mt-4 mb-6 text-white/70 md:-mt-6"><x-editable-date name="game_on" :date="$gameDate" form="draw-form" /></p>
+@endif
+@error('game_on')
+	<p class="-mt-4 mb-6 text-sm text-red-300">{{ $message }}</p>
+@enderror
 
 <details class="mb-8 rounded-lg bg-white/10 p-4" @if(! $teams) open @endif>
 	<summary class="cursor-pointer font-semibold">{{ $teams ? 'Redraw the teams' : 'Select players' }}</summary>
-	<form method="POST" action="{{ route('admin.weekly_draw') }}" class="mt-4">
+	<form id="draw-form" method="POST" action="{{ route('admin.weekly_draw') }}" class="mt-4">
 		@csrf
 		<div class="mb-4">
 			<label class="mb-2 block font-semibold">Select Players:</label>
